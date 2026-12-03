@@ -51,6 +51,50 @@ export class MailService {
       text: `Hi ${name},\n\nConfirm your email address by opening this link (valid for 24 hours):\n${link}\n\nIf you did not create an account, ignore this email.`,
     });
   }
+
+  /** Sent when an admin / sub-admin creates an account: where to sign in and with what. */
+  async sendWelcome(to: string, name: string, password: string, opts: { staff: boolean; licenceDays?: number | null; demo?: boolean }): Promise<void> {
+    const brand = this.brandName();
+    const link = `${this.config.WEB_ORIGIN}${opts.staff ? '/master-login' : '/login'}`;
+    const plan = opts.demo
+      ? 'Your account is on a demo licence: paper trading only.'
+      : opts.licenceDays
+        ? `Your licence is active for ${opts.licenceDays} day${opts.licenceDays === 1 ? '' : 's'}.`
+        : '';
+    const lines = [
+      `Hi ${name},`,
+      '',
+      `Your ${brand} account is ready.`,
+      ...(plan ? [plan] : []),
+      '',
+      `Sign in: ${link}`,
+      `Email: ${to}`,
+      `Password: ${password}`,
+      '',
+      'Please change your password after your first sign-in (Settings → Password).',
+      '',
+      `— ${brand}`,
+    ];
+    const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+    const html = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#1f2937;line-height:1.6;max-width:520px">
+<p>Hi ${esc(name)},</p>
+<p>Your <b>${esc(brand)}</b> account is ready.${plan ? `<br>${esc(plan)}` : ''}</p>
+<table style="border-collapse:collapse;margin:12px 0">
+<tr><td style="padding:4px 12px 4px 0;color:#6b7280">Email</td><td><b>${esc(to)}</b></td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#6b7280">Password</td><td><b>${esc(password)}</b></td></tr>
+</table>
+<p><a href="${esc(link)}" style="display:inline-block;background:#6d28d9;color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none">Sign in</a></p>
+<p style="color:#6b7280;font-size:13px">Please change your password after your first sign-in (Settings → Password).</p>
+<p>— ${esc(brand)}</p>
+</div>`;
+    await this.send({ to, subject: `Your ${brand} account is ready`, text: lines.join('\n'), html });
+  }
+
+  /** The display name of MAIL_FROM ("Sanchay Technologies <no-reply@…>" → "Sanchay Technologies"). */
+  private brandName(): string {
+    const m = /^\s*"?([^"<]+?)"?\s*</.exec(this.config.MAIL_FROM);
+    return m?.[1]?.trim() || 'Trading Platform';
+  }
 }
 
 @Global()

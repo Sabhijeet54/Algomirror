@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { Prisma, PrismaClient } from '@ctp/database';
 import type Redis from 'ioredis';
 import { readFileSync } from 'node:fs';
@@ -40,6 +40,7 @@ import { API_CONFIG, ApiConfig } from '../config/config.module';
 import { HealthService } from '../health/health.service';
 import { BrokerSessionService } from '../brokers/broker-session.service';
 import { AccountEvents } from '../realtime/account-events';
+import { MailService } from '../notifications/mail.service';
 import {
   AdminAuditLogsQueryDto,
   AdminBrokerAccountsQueryDto,
@@ -93,7 +94,10 @@ export class AdminService {
     private readonly health: HealthService,
     private readonly sessions: BrokerSessionService,
     private readonly accountEvents: AccountEvents,
+    private readonly mail: MailService,
   ) {}
+
+  private readonly logger = new Logger('Admin');
 
   // ------------------------------------------------------------------ dashboard
 
@@ -216,6 +220,10 @@ export class AdminService {
         ...(dto.licenceDays ? { licenceDays: dto.licenceDays, licenceAssignedAt: now, licenceExpiresAt: licenceExpiry(now, dto.licenceDays) } : {}),
       },
     });
+    // Best effort: the account exists either way; a mail failure is only logged.
+    void this.mail
+      .sendWelcome(user.email, user.name, dto.password, { staff: dto.role !== 'FOLLOWER', licenceDays: dto.licenceDays, demo: user.demo })
+      .catch((err: Error) => this.logger.error(`Could not send welcome email to user ${user.id}: ${err.message}`));
     await this.audit.log({ action: 'PROFILE_UPDATED', actorUserId: admin.id, targetType: 'User', targetId: user.id, metadata: { createdByAdmin: true, role: dto.role, licenceDays: dto.licenceDays ?? null, demo: dto.role === 'FOLLOWER' && !!dto.demo, ...(dto.licenceDays ? { expiresAt: user.licenceExpiresAt?.toISOString() } : {}) }, client });
     return this.getUser(user.id);
   }
