@@ -17,6 +17,7 @@ import { Select } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { brokerLabel, formatDateTime, formatINR, humanize } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import {
   type StrategyInput,
   useRemoveClient,
@@ -292,7 +293,7 @@ function TradeDialog({ id, onClose }: { id: string | null; onClose: () => void }
                   <TableCell>
                     <StatusBadge value={c.status} />
                   </TableCell>
-                  <TableCell className="max-w-56 truncate text-xs text-muted-foreground" title={c.errorMessage ?? ''}>
+                  <TableCell className={cn('max-w-72 whitespace-normal break-words text-xs', c.errorMessage ? 'text-destructive' : 'text-muted-foreground')}>
                     {c.errorMessage ?? (c.brokerOrderId ? `Order ${c.brokerOrderId}` : '')}
                   </TableCell>
                 </TableRow>
@@ -349,7 +350,7 @@ export function TradesCard() {
                       <StatusBadge value={t.status} />
                     </TableCell>
                     <TableCell className="text-sm">
-                      {ok} ok{bad ? <span className="text-destructive"> · {bad} failed</span> : null}
+                      {ok} ok{bad ? <span className="text-destructive underline decoration-dotted" title="Click to see why"> · {bad} failed</span> : null}
                     </TableCell>
                   </TableRow>
                 );

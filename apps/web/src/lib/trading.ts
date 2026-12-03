@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { BrokerAccountView, CopyOrderView, MarketFeedStatus, MasterTradeView, StrategyFollowerView, StrategyView } from '@ctp/types';
 import { api } from './api';
 
@@ -390,6 +390,7 @@ export const useAdminSignals = (p: { from: string; to: string; strategyIds: stri
     queryFn: () =>
       api<AdminSignalRow[]>(`/${scope}/signals`, { query: { from: p.from, to: p.to, status: p.status, strategyIds: p.strategyIds.join(',') || undefined } }),
     refetchInterval: 5_000,
+    placeholderData: keepPreviousData,
   });
 
 // ------------------------------------------------------------ master: clients

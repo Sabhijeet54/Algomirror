@@ -1,7 +1,7 @@
 'use client';
 
 import { Download, Pencil, RefreshCw, RotateCcw, Target, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ExitButton, Pnl } from '@/components/live-account';
 import { PageHeader } from '@/components/page-header';
@@ -188,8 +188,18 @@ function PerformanceCard({ rows, mult }: { rows: Row[]; mult: number }) {
 
 export function SignalHistory({ scope }: { scope: 'admin' | 'master' }) {
   const defaults = { from: istDate(), to: istDate(), strategyIds: [] as string[], status: 'all' as 'all' | 'open' | 'closed' };
+  // Filters apply as soon as they change (no separate "Filter" click). A cleared date falls back to today.
   const [draft, setDraft] = useState(defaults);
-  const [applied, setApplied] = useState(defaults);
+  const applied = useMemo(() => ({ ...draft, from: draft.from || istDate(), to: draft.to || istDate() }), [draft]);
+  const strategyMenu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const close = (e: MouseEvent) => {
+      const el = strategyMenu.current;
+      if (el?.open && !el.contains(e.target as Node)) el.open = false;
+    };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, []);
   const [multiplier, setMultiplier] = useState('1');
   /** Index / stock filter, applied on the loaded trades (options come from what was actually traded). */
   const [underlying, setUnderlying] = useState('all');
@@ -269,7 +279,7 @@ export function SignalHistory({ scope }: { scope: 'admin' | 'master' }) {
                 ))}
               </Select>
             </div>
-            <details className="relative">
+            <details ref={strategyMenu} className="relative">
               <summary className="flex h-9 cursor-pointer list-none items-center rounded-md border px-3 text-sm">
                 {draft.strategyIds.length ? `${draft.strategyIds.length} strateg${draft.strategyIds.length > 1 ? 'ies' : 'y'}` : 'All strategies'} ▾
               </summary>
@@ -283,8 +293,7 @@ export function SignalHistory({ scope }: { scope: 'admin' | 'master' }) {
                 {strategies.data?.items.length === 0 ? <p className="px-2 py-1.5 text-sm text-muted-foreground">No strategies</p> : null}
               </div>
             </details>
-            <Button onClick={() => setApplied(draft)}>Filter</Button>
-            <Button variant="outline" onClick={() => (setDraft(defaults), setApplied(defaults), setUnderlying('all'))}>
+            <Button variant="outline" onClick={() => (setDraft(defaults), setUnderlying('all'))}>
               <RotateCcw /> Reset
             </Button>
             <Button variant="outline" onClick={() => void q.refetch()} disabled={q.isFetching}>
@@ -344,9 +353,19 @@ export function SignalHistory({ scope }: { scope: 'admin' | 'master' }) {
                       <TableCell className="text-right tabular-nums">{r.quantity * mult}</TableCell>
                       <TableCell className="text-right tabular-nums text-success">{formatINR(r.entryPrice)}</TableCell>
                       <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{fmtTime(r.entryAt)}</TableCell>
-                      <TableCell className="text-right tabular-nums text-destructive">{r.exitPrice != null ? formatINR(r.exitPrice) : 'N/A'}</TableCell>
+                      <TableCell className="text-right tabular-nums text-destructive">
+                        {r.exitPrice != null ? (
+                          formatINR(r.exitPrice)
+                        ) : r.status === 'OPEN' ? (
+                          <span className="text-muted-foreground" title="Not exited yet — live price shown">
+                            {r.liveLtp != null ? <>LTP {formatINR(r.liveLtp)}</> : '—'}
+                          </span>
+                        ) : (
+                          '—'
+                        )}
+                      </TableCell>
                       <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                        {r.exitAt ? fmtTime(r.exitAt) : 'N/A'}
+                        {r.exitAt ? fmtTime(r.exitAt) : r.status === 'OPEN' ? 'Running' : '—'}
                         {r.exitReason ? <div className="text-[11px]">{REASON[r.exitReason] ?? humanize(r.exitReason)}</div> : null}
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-xs tabular-nums">
