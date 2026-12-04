@@ -31,6 +31,8 @@ class AngelScripMasterStore {
   private loading?: Promise<void>;
   private byCanonical = new Map<string, AngelContract>();
   contracts: AngelContract[] = [];
+  /** NSE cash-segment tokens by stock name (RELIANCE → { symbol: 'RELIANCE-EQ', token: '2885' }). */
+  equities = new Map<string, { symbol: string; token: string }>();
 
   /** Loaded for today (lookups will not wait on the ~38 MB download). */
   ready(): boolean {
@@ -60,10 +62,16 @@ class AngelScripMasterStore {
       type Row = { token?: string; symbol?: string; name?: string; expiry?: string; strike?: string; lotsize?: string; instrumenttype?: string; exch_seg?: string };
       // ~38 MB / 200k rows: res.json() needed more than the API's whole heap, so scan and parse only F&O rows.
       const fno = /"exch_seg"\s*:\s*"(NFO|BFO|MCX|CDS|BCD)"/;
-      const rows = jsonArrayObjects<Row>(await res.text(), (raw) => fno.test(raw));
+      const nseEq = /"exch_seg"\s*:\s*"NSE"/;
+      const rows = jsonArrayObjects<Row>(await res.text(), (raw) => fno.test(raw) || (nseEq.test(raw) && raw.includes('-EQ"')));
       const list: AngelContract[] = [];
       const map = new Map<string, AngelContract>();
+      const equities = new Map<string, { symbol: string; token: string }>();
       for (const r of rows) {
+        if (r.exch_seg === 'NSE') {
+          if (r.symbol?.endsWith('-EQ') && r.token && r.name) equities.set(r.name.trim().toUpperCase(), { symbol: r.symbol, token: r.token });
+          continue;
+        }
         if (!r.exch_seg || !FNO.has(r.exch_seg) || !r.expiry || !r.instrumenttype || !r.symbol || !r.token) continue;
         const m = /^(\d{2})([A-Z]{3})(\d{4})$/.exec(r.expiry.toUpperCase());
         if (!m || !MON[m[2]!]) continue;
@@ -88,6 +96,7 @@ class AngelScripMasterStore {
       if (!list.length) throw new Error('empty scrip master');
       this.contracts = list;
       this.byCanonical = map;
+      this.equities = equities;
       this.day = istDay();
       this.logger.log(`Loaded ${list.length} Angel One F&O contracts`);
     } catch (err) {

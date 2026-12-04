@@ -52,6 +52,8 @@ const ANGEL_RATE_PER_SEC: Record<string, number> = {
   '/rest/secure/angelbroking/user/v1/getRMS': 2,
   '/rest/secure/angelbroking/user/v1/getProfile': 3,
   '/rest/secure/angelbroking/order/v1/getLtpData': 10,
+  '/rest/secure/angelbroking/market/v1/quote/': 2,
+  '/rest/secure/angelbroking/historical/v1/getCandleData': 2,
   '/rest/secure/angelbroking/order/v1/searchScrip': 1,
   '/rest/secure/angelbroking/order/v1/modifyOrder': 10,
   '/rest/secure/angelbroking/order/v1/cancelOrder': 10,
@@ -304,4 +306,31 @@ export class AngelOneAdapter implements BrokerAdapter {
       return null;
     }
   }
+
+  /** Market quote (FULL mode: OHLC, previous close, volume, open interest), at most 50 tokens per call. */
+  async marketQuote(exchangeTokens: Record<string, string[]>): Promise<AngelQuote[]> {
+    const d = await this.call<{ fetched?: AngelQuote[] }>('/rest/secure/angelbroking/market/v1/quote/', 'POST', { mode: 'FULL', exchangeTokens });
+    return d?.fetched ?? [];
+  }
+
+  /** Historical candles: [time ISO, open, high, low, close, volume]. Dates are IST "YYYY-MM-DD HH:mm". */
+  async candles(exchange: string, symboltoken: string, interval: 'ONE_MINUTE' | 'FIVE_MINUTE' | 'ONE_DAY', fromdate: string, todate: string): Promise<[string, number, number, number, number, number][]> {
+    const d = await this.call<[string, number, number, number, number, number][]>('/rest/secure/angelbroking/historical/v1/getCandleData', 'POST', { exchange, symboltoken, interval, fromdate, todate });
+    return Array.isArray(d) ? d : [];
+  }
+}
+
+export interface AngelQuote {
+  exchange: string;
+  tradingSymbol: string;
+  symbolToken: string;
+  ltp: number;
+  open: number;
+  high: number;
+  low: number;
+  /** Previous day's close. */
+  close: number;
+  tradeVolume?: number;
+  opnInterest?: number;
+  exchFeedTime?: string;
 }

@@ -4,6 +4,7 @@ import {
   UserCog,
   ChevronDown,
   Activity,
+  Radar,
   ArrowLeftRight,
   BarChart3,
   Bot,
@@ -75,6 +76,7 @@ const MENUS: Partial<Record<Role, NavSection[]>> = {
         { href: '/master/place-trade', label: 'Place trade', icon: PlusCircle },
         { href: '/master/automation', label: 'Automation', icon: Bot },
         { href: '/master/trades', label: 'Live trades', icon: CandlestickChart },
+        { href: '/smart-money', label: 'Smart money', icon: Radar },
         { href: '/master/positions', label: 'Open positions', icon: Briefcase },
         { href: '/master/history', label: 'Trade history', icon: History },
         { href: '/master/clients', label: 'Clients', icon: Users, also: ['/master/client'] },
@@ -123,6 +125,7 @@ const MENUS: Partial<Record<Role, NavSection[]>> = {
         { href: '/admin/master-trades', label: 'Master orders', icon: BarChart3 },
         { href: '/admin/copy-orders', label: 'Client orders', icon: ArrowLeftRight },
         { href: '/admin/positions', label: 'Positions', icon: Briefcase },
+        { href: '/smart-money', label: 'Smart money', icon: Radar },
       ],
     },
     {

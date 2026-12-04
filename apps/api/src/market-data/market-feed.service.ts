@@ -112,6 +112,11 @@ export class MarketFeedService implements OnApplicationBootstrap, OnModuleDestro
   // ----------------------------------------------------------------- public
 
   /** Status for masters: health only — no instrument list (other masters' contracts) and no account id. */
+  /** The master's data-only Angel One session (quotes and candles for the Smart money screen), when the feed is up. */
+  dataAdapter(): AngelOneAdapter | undefined {
+    return this.angelAdapter;
+  }
+
   publicStatus(st: MarketFeedStatus = this.status()): MarketFeedStatus {
     return { ...st, brokerAccountId: null, subscribed: [] };
   }

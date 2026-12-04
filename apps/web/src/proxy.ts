@@ -19,5 +19,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/settings/:path*', '/admin/:path*', '/master/:path*', '/broker/:path*', '/strategies/:path*', '/copy-trading/:path*', '/orders/:path*', '/positions/:path*', '/trades/:path*'],
+  matcher: ['/dashboard/:path*', '/settings/:path*', '/admin/:path*', '/master/:path*', '/smart-money/:path*', '/broker/:path*', '/strategies/:path*', '/copy-trading/:path*', '/orders/:path*', '/positions/:path*', '/trades/:path*'],
 };

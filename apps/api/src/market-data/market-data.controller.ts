@@ -1,9 +1,10 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, NotFoundException, Param, Post, Query } from '@nestjs/common';
 import { ArrayMaxSize, IsArray, IsIn, IsString, MaxLength } from 'class-validator';
 import type { MarketFeedStatus } from '@ctp/types';
 import { CurrentUser, type RequestUser, Roles } from '../common/decorators/auth.decorators';
 import { MarketFeedService } from './market-feed.service';
 import { PriceCacheService } from './price-cache.service';
+import { type SmartDetail, SmartMoneyService, type SmartSnapshot } from './smart-money.service';
 
 export class FeedInstrumentsDto {
   @IsArray() @ArrayMaxSize(500) @IsString({ each: true }) @MaxLength(60, { each: true }) instruments!: string[];
@@ -18,7 +19,24 @@ export class MarketDataController {
   constructor(
     private readonly feed: MarketFeedService,
     private readonly prices: PriceCacheService,
+    private readonly smart: SmartMoneyService,
   ) {}
+
+  /** Smart money screen: every F&O stock and the three indices since the open (served from memory). */
+  @Roles('MASTER', 'ADMIN', 'SUB_ADMIN')
+  @Get('smart')
+  smartMoney(): SmartSnapshot {
+    return this.smart.snapshot();
+  }
+
+  /** One stock's (or index's) 5-minute bars with order blocks, fair value gaps, structure and levels. */
+  @Roles('MASTER', 'ADMIN', 'SUB_ADMIN')
+  @Get('smart/:sym')
+  smartDetail(@Param('sym') sym: string): SmartDetail {
+    const d = /^[A-Z0-9&_-]{1,30}$/.test(sym.toUpperCase()) ? this.smart.detail(sym.toUpperCase()) : null;
+    if (!d) throw new NotFoundException('Not on the smart money screen');
+    return d;
+  }
 
   /**
    * Cached LTPs for up to 100 "EXCHANGE:SYMBOL" keys (comma separated). Memory only — no broker call — so the
