@@ -101,6 +101,7 @@ const MENUS: Partial<Record<Role, NavSection[]>> = {
         { href: '/portfolio', label: 'My strategies', icon: Copy, exact: true },
         { href: '/portfolio/positions', label: 'Portfolio', icon: Briefcase, also: ['/portfolio/holdings', '/portfolio/orders'] },
         { href: '/signals', label: 'Signals', icon: Activity },
+        { href: '/smart-money', label: 'Smart money', icon: Radar },
       ],
     },
     {

@@ -23,14 +23,14 @@ export class MarketDataController {
   ) {}
 
   /** Smart money screen: every F&O stock and the three indices since the open (served from memory). */
-  @Roles('MASTER', 'ADMIN', 'SUB_ADMIN')
+  @Roles('MASTER', 'ADMIN', 'SUB_ADMIN', 'FOLLOWER')
   @Get('smart')
   smartMoney(): SmartSnapshot {
     return this.smart.snapshot();
   }
 
   /** One stock's (or index's) 5-minute bars with order blocks, fair value gaps, structure and levels. */
-  @Roles('MASTER', 'ADMIN', 'SUB_ADMIN')
+  @Roles('MASTER', 'ADMIN', 'SUB_ADMIN', 'FOLLOWER')
   @Get('smart/:sym')
   smartDetail(@Param('sym') sym: string): SmartDetail {
     const d = /^[A-Z0-9&_-]{1,30}$/.test(sym.toUpperCase()) ? this.smart.detail(sym.toUpperCase()) : null;
