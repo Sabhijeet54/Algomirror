@@ -17,6 +17,7 @@ import {
   AlertError,
   derivativeSymbol,
   exitLevels,
+  withoutRelativeLevels,
   parseAlert,
   pickExpiry,
   pickStrike,
@@ -31,6 +32,8 @@ const RATE_PER_MIN = 30;
 const PRICE_WAIT_MS = 3_000;
 const PRICE_RETRY_WAIT_MS = 1_000;
 const PRICE_TRIES = 3;
+/** How long a trade placed without a live price keeps looking for one to set its TP / SL. */
+const TPSL_LATER_MS = 90_000;
 
 export interface WebhookLogEntry {
   at: string;
@@ -226,7 +229,11 @@ export class WebhookService {
     const { exchange, symbol, lotSize } = await this.resolve(a);
     const quantity = a.qty ?? (a.lots ?? 1) * lotSize;
     const price = a.orderType === 'LIMIT' ? a.price! : await this.livePrice(exchange, symbol);
-    const { targetPrice, stopLossPrice } = exitLevels(a, side, price ?? null);
+    // TP / SL in points or % need the entry price. A brand-new option contract at the scheduled time can have no
+    // tick yet: the trade is still placed (market order) and its TP / SL are attached as soon as a price comes.
+    const relative = Boolean(a.targetPoints || a.stoplossPoints || a.targetPct || a.stoplossPct);
+    const deferTpSl = price == null && relative;
+    const { targetPrice, stopLossPrice } = exitLevels(deferTpSl ? withoutRelativeLevels(a) : a, side, price ?? null);
     const dto: MasterOrderDto = {
       strategyId: strategy.id,
       exchange: exchange as MasterOrderDto['exchange'],
@@ -244,7 +251,9 @@ export class WebhookService {
     try {
       const r = await this.orders.place(strategy.masterUserId, strategy, dto, opts);
       const lots = lotSize > 1 ? ` (${quantity / lotSize} lot${quantity / lotSize === 1 ? '' : 's'})` : '';
-      return { symbol: `${exchange}:${symbol}`, message: `${side} ${quantity}${lots} ${exchange}:${symbol} placed for clients${flipped}`, tradeId: r.tradeId };
+      if (deferTpSl) void this.attachTpSlLater(strategy.id, r.tradeId, exchange, symbol, side, a);
+      const later = deferTpSl ? ' — no live price yet, target / stop loss will be set from the first price' : '';
+      return { symbol: `${exchange}:${symbol}`, message: `${side} ${quantity}${lots} ${exchange}:${symbol} placed for clients${flipped}${later}`, tradeId: r.tradeId };
     } catch (err) {
       if (err instanceof BadRequestException || err instanceof ForbiddenException) throw new AlertError(err.message);
       throw err;
@@ -326,6 +335,34 @@ export class WebhookService {
     }
     this.logger.warn(`No live price for ${key} after ${PRICE_TRIES} tries (feed ticks + REST quote)`);
     return null;
+  }
+
+  /**
+   * TP / SL of a trade placed without a live price: poll the tick cache and the REST quote for up to
+   * TPSL_LATER_MS, then set the levels from that price (points / % from it, as the alert asked).
+   */
+  private async attachTpSlLater(strategyId: string, tradeId: string, exchange: string, symbol: string, side: 'BUY' | 'SELL', a: ParsedAlert): Promise<void> {
+    const key = instrumentKey(exchange, symbol);
+    const until = Date.now() + TPSL_LATER_MS;
+    let price: number | null = null;
+    while (price == null && Date.now() < until) {
+      this.feed.ensure(exchange as Exchange, symbol);
+      price = (await this.waitTick(key, 2_000)) ?? (await this.feed.quote(exchange as Exchange, symbol));
+    }
+    const where = `${exchange}:${symbol}`;
+    if (price == null) {
+      this.logger.warn(`TP/SL of ${where} (trade ${tradeId}) not set: still no live price after ${TPSL_LATER_MS / 1000}s`);
+      await this.log(strategyId, { ok: false, action: 'TP/SL', symbol: where, message: `No live price for ${TPSL_LATER_MS / 1000}s — target / stop loss NOT set, set them by hand.` });
+      return;
+    }
+    try {
+      const { targetPrice, stopLossPrice } = exitLevels(a, side, price);
+      await this.signals.setTpSl(null, tradeId, targetPrice ?? null, stopLossPrice ?? null);
+      await this.log(strategyId, { ok: true, action: 'TP/SL', symbol: where, message: `Set from LTP ${price}: target ${targetPrice ?? '—'}, stop loss ${stopLossPrice ?? '—'}` });
+    } catch (err) {
+      this.logger.warn(`TP/SL of ${where} (trade ${tradeId}) failed: ${(err as Error).message}`);
+      await this.log(strategyId, { ok: false, action: 'TP/SL', symbol: where, message: `Target / stop loss not set: ${(err as Error).message}` });
+    }
   }
 
   private async waitTick(key: string, ms: number): Promise<number | null> {

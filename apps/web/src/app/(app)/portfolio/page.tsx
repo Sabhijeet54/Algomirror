@@ -30,7 +30,7 @@ export default function MyStrategiesPage() {
       <Card>
         <CardHeader>
           <CardTitle>Connected strategies</CardTitle>
-          <CardDescription>Connect more from the Marketplace. Disconnecting removes the strategy and its trades from your screens.</CardDescription>
+          <CardDescription>Connect more from the Marketplace. Disconnecting stops it and hides its trades; it stays in the Marketplace to connect again.</CardDescription>
         </CardHeader>
         <CardContent className="overflow-x-auto">
           <Table>
@@ -76,7 +76,7 @@ export default function MyStrategiesPage() {
                           className="text-destructive"
                           disabled={disconnect.isPending}
                           onClick={() => {
-                            if (!window.confirm(`Disconnect ${s.name}? Auto trading stops and its trades are removed from your screens. Open positions in your broker are not closed.`)) return;
+                            if (!window.confirm(`Disconnect ${s.name}? Auto trading stops and its trades are removed from your screens (you can connect it again from the Marketplace). Open positions in your broker are not closed.`)) return;
                             disconnect.mutate(s.id, { onSuccess: () => toast.success(`${s.name} disconnected`), onError: (e) => toast.error(e.message) });
                           }}
                         >

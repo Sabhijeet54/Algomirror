@@ -9,7 +9,7 @@ import { toCopyOrderView, toStrategyFollowerView, toStrategyView } from '../comm
 import { PRISMA } from '../common/prisma/prisma.service';
 import { FollowDto, TradingModeDto } from './trading.dto';
 import { allocationLabel, ClientSummaryService, isRemoved, REMOVED_REASON } from './client-summary.service';
-import { canReconnect } from './follower-access';
+import { canReconnect, pickCopyAccount } from './follower-access';
 import { PositionResizeService } from './position-resize.service';
 import { MarketFeedService } from '../market-data/market-feed.service';
 import { PriceCacheService } from '../market-data/price-cache.service';
@@ -221,13 +221,13 @@ export class FollowerController {
   async disconnect(@CurrentUser() user: RequestUser, @Param('id') id: string, @Req() req: Request) {
     const sub = await this.prisma.strategyFollower.findUnique({ where: { strategyId_followerUserId: { strategyId: id, followerUserId: user.id } } });
     if (!sub || isRemoved(sub)) throw new NotFoundException('You are not connected to this strategy');
-    // Inside the client's panel the request runs as the client, but it is the master removing the strategy:
-    // record the master, so the strategy leaves the client's marketplace and the client can't re-connect it.
-    // Only a client's own disconnect stays re-connectable from the marketplace.
+    // "Disconnect" in My strategies — by the client, or by the master inside the client's panel — keeps the
+    // strategy in the client's marketplace, ready to connect again (2026-12-06; until then the master's
+    // disconnect hid it). Taking a strategy away for good is the master's / admin's "Remove" on the strategy.
     const by = user.impersonatorId ?? user.id;
     await this.prisma.strategyFollower.update({
       where: { id: sub.id },
-      data: { copyStatus: 'OFF', stoppedAt: new Date(), stoppedReason: REMOVED_REASON, stoppedByUserId: by },
+      data: { copyStatus: 'OFF', stoppedAt: new Date(), stoppedReason: REMOVED_REASON, stoppedByUserId: user.id },
     });
     await this.audit.log({ action: 'COPY_STOPPED', actorUserId: by, targetType: 'StrategyFollower', targetId: sub.id, metadata: { disconnected: true, ...(user.impersonatorId ? { byMasterInClientPanel: true } : {}) }, client: clientInfo(req) });
     this.accountEvents.emit({ type: 'settings', brokerAccountId: sub.brokerAccountId ?? '', userId: user.id });
@@ -267,17 +267,22 @@ export class FollowerController {
     const s = await this.prisma.strategy.findUnique({ where: { id }, include: { _count: { select: { followers: true } } } });
     if (!s || s.status === 'ARCHIVED' || s.status === 'DRAFT') throw new NotFoundException('Strategy not available');
     // Broker account is optional: without a demat the strategy runs on paper (internal paper account).
+    const existing = await this.prisma.strategyFollower.findUnique({ where: { strategyId_followerUserId: { strategyId: id, followerUserId: user.id } } });
+    // No account named: stay on the account (live / paper) this client already trades on — see pickCopyAccount.
     const account = dto.brokerAccountId
       ? await this.prisma.brokerAccount.findFirst({ where: { id: dto.brokerAccountId, userId: user.id } })
-      : await this.prisma.brokerAccount
-          .findMany({ where: { userId: user.id, mode: 'TRADING', broker: { not: 'MOCK' } }, orderBy: { createdAt: 'asc' } })
-          .then(async (list) => list.find((a) => a.status === 'CONNECTED') ?? list[0] ?? (await this.trading.ensureLedgerAccount(user.id)));
+      : await (async () => {
+          const [list, others] = await Promise.all([
+            this.prisma.brokerAccount.findMany({ where: { userId: user.id, mode: 'TRADING' }, orderBy: { createdAt: 'asc' } }),
+            this.prisma.strategyFollower.findMany({ where: { followerUserId: user.id, NOT: { strategyId: id } }, orderBy: { updatedAt: 'desc' }, select: { brokerAccountId: true, copyStatus: true, stoppedReason: true } }),
+          ]);
+          return pickCopyAccount(list, { current: existing?.brokerAccountId, others: others.filter((o) => !isRemoved(o)).map((o) => o.brokerAccountId) }) ?? (await this.trading.ensureLedgerAccount(user.id));
+        })();
     if (!account) throw new BadRequestException('Choose one of your broker accounts');
     if (account.mode === 'DATA_ONLY') throw new BadRequestException('This account is a data-only (master) account and cannot receive orders.');
     if (dto.allocationMode === 'FIXED_QUANTITY' && !dto.fixedQuantity && !dto.fixedLots) throw new BadRequestException('Fixed quantity or fixed lots is required');
     if (dto.allocationMode === 'CAPITAL_PERCENTAGE' && !dto.allocationPercent) throw new BadRequestException('Allocation % is required');
     if (dto.allocationMode === 'PROPORTIONAL' && !dto.allocationAmount) throw new BadRequestException('Capital amount is required');
-    const existing = await this.prisma.strategyFollower.findUnique({ where: { strategyId_followerUserId: { strategyId: id, followerUserId: user.id } } });
     if (!existing || !canReconnect(existing, user.id)) {
       throw new ForbiddenException('This strategy is not assigned to you — ask your master to assign it.');
     }

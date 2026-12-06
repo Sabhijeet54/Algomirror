@@ -6,6 +6,7 @@ import { PRISMA } from '../common/prisma/prisma.service';
 import { REDIS } from '../common/redis/redis.module';
 import { API_CONFIG, type ApiConfig } from '../config/config.module';
 import { instrumentKey, PriceCacheService } from '../market-data/price-cache.service';
+import { FnoCatalogService } from '../market-data/fno-catalog.service';
 import {
   AutomationError,
   dailyHaltKey,
@@ -48,6 +49,7 @@ export class AutomationService implements OnApplicationBootstrap, OnModuleDestro
     private readonly signals: SignalService,
     private readonly hooks: WebhookService,
     private readonly prices: PriceCacheService,
+    private readonly fno: FnoCatalogService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -76,6 +78,12 @@ export class AutomationService implements OnApplicationBootstrap, OnModuleDestro
     } catch (err) {
       if (err instanceof AutomationError) throw new BadRequestException(err.message);
       throw err;
+    }
+    // A mistyped underlying (e.g. "BANKNNIFTY") saved fine and then failed at every entry time.
+    for (const sc of s.schedules) {
+      for (const u of new Set(sc.legs.map((l) => l.underlying))) {
+        if ((await this.fno.knows(u)) === false) throw new BadRequestException(`${sc.name}: "${u}" is not an F&O underlying — check the spelling (e.g. NIFTY, BANKNIFTY, SENSEX).`);
+      }
     }
     await this.prisma.strategy.update({
       where: { id: strategy.id },

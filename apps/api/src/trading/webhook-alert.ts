@@ -261,6 +261,11 @@ export function exitLevels(
   return { targetPrice, stopLossPrice };
 }
 
+/** The alert without its points / % target and stop loss (absolute "target" / "stoploss" stay). */
+export function withoutRelativeLevels<T extends Pick<ParsedAlert, 'targetPoints' | 'stoplossPoints' | 'targetPct' | 'stoplossPct'>>(a: T): T {
+  return { ...a, targetPoints: undefined, stoplossPoints: undefined, targetPct: undefined, stoplossPct: undefined };
+}
+
 /** Does an open position's symbol belong to this underlying (NIFTY must not match NIFTYNXT50 or BANKNIFTY)? */
 export function symbolOfUnderlying(symbol: string, underlying: string, option?: 'CE' | 'PE' | 'FUT'): boolean {
   if (!symbol.startsWith(underlying)) return false;

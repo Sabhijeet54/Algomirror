@@ -113,6 +113,7 @@ describe('WebhookService', () => {
         failed: 0,
         errors: [],
       })),
+      setTpSl: jest.fn(async () => ({})),
     };
     const fno = { chain: jest.fn(async () => ({ name: 'NIFTY', lotSize: 65, expiries: EXPIRIES })) };
     const feed = { ensure: jest.fn(), quote: jest.fn(async (): Promise<number | null> => null) };
@@ -204,15 +205,32 @@ describe('WebhookService', () => {
       expect(orders.place).toHaveBeenCalledWith('m1', STRATEGY, expect.objectContaining({ targetPrice: 180 }), {});
     });
 
-    it('still explains the problem when neither the feed nor the broker has a price', async () => {
-      const { svc, orders, feed, prices } = make();
+    it('places the trade anyway and sets TP / SL from the first price that comes later', async () => {
+      const { svc, orders, signals, feed, prices } = make();
       prices.get.mockReturnValue(null);
       const p = svc.handle(STRATEGY.webhookToken, ALERT);
-      const done = expect(p).rejects.toThrow(/Live price not available/);
       await jest.advanceTimersByTimeAsync(20_000);
-      await done;
-      expect(feed.quote).toHaveBeenCalledTimes(3);
-      expect(orders.place).not.toHaveBeenCalled();
+      const r = await p;
+      expect(r).toMatchObject({ ok: true, tradeId: 't1' });
+      expect(r.message).toMatch(/will be set from the first price/);
+      expect(feed.quote.mock.calls.length).toBeGreaterThanOrEqual(3);
+      const dto = (orders.place.mock.calls[0] as unknown[])[2] as Record<string, unknown>;
+      expect(dto.targetPrice).toBeUndefined();
+      expect(dto.stopLossPrice).toBeUndefined();
+      expect(signals.setTpSl).not.toHaveBeenCalled();
+      prices.get.mockReturnValue(160);
+      await jest.advanceTimersByTimeAsync(5_000);
+      expect(signals.setTpSl).toHaveBeenCalledWith(null, 't1', 190, 145);
+    });
+
+    it('gives up on TP / SL (but keeps the trade) when no price comes at all', async () => {
+      const { svc, orders, signals, prices } = make();
+      prices.get.mockReturnValue(null);
+      const p = svc.handle(STRATEGY.webhookToken, ALERT);
+      await jest.advanceTimersByTimeAsync(200_000);
+      await p;
+      expect(orders.place).toHaveBeenCalledTimes(1);
+      expect(signals.setTpSl).not.toHaveBeenCalled();
     });
   });
 

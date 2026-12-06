@@ -506,7 +506,12 @@ function ScheduleEditor({
               {s.legs.map((l, i) => (
                 <div key={i} className="grid grid-cols-2 items-end gap-2 rounded-md border p-2 sm:grid-cols-[1fr_6rem_7rem_6rem_5rem_auto]">
                   <Field label="Underlying">
-                    <Input value={l.underlying} onChange={(e) => setLeg(i, { underlying: e.target.value.toUpperCase() })} placeholder="NIFTY" />
+                    <Input list="leg-underlyings" value={l.underlying} onChange={(e) => setLeg(i, { underlying: e.target.value.toUpperCase().trim() })} placeholder="NIFTY" />
+                    <datalist id="leg-underlyings">
+                      {ORB_UNDERLYINGS.map((u) => (
+                        <option key={u} value={u} />
+                      ))}
+                    </datalist>
                   </Field>
                   <Field label="Option">
                     <Select value={l.option} onChange={(e) => setLeg(i, { option: e.target.value as ScheduleLeg['option'] })}>

@@ -6,7 +6,7 @@ import { AccountEvents } from '../realtime/account-events';
 import type { AssignClientDto } from './trading.dto';
 import { PositionResizeService, type ResizeResult } from './position-resize.service';
 import { clientOwner } from './client-directory';
-import { isRemoved, REMOVED_REASON } from './follower-access';
+import { isRemoved, pickCopyAccount, REMOVED_REASON } from './follower-access';
 import { TradingService } from './trading.service';
 
 /**
@@ -38,14 +38,23 @@ export class ClientAssignService {
     const claim = !client.parentUserId && (!owner || owner === strategy.masterUserId);
 
     const accounts = await this.prisma.brokerAccount.findMany({ where: { userId: client.id, mode: 'TRADING' }, orderBy: { createdAt: 'asc' } });
-    const account = dto.brokerAccountId
-      ? accounts.find((a) => a.id === dto.brokerAccountId)
-      : (accounts.find((a) => a.status === 'CONNECTED') ?? accounts.find((a) => a.isPaper || a.broker === 'MOCK') ?? accounts[0]);
-    if (dto.brokerAccountId && !account) throw new BadRequestException('That broker account does not belong to this client');
+    const existing = await this.prisma.strategyFollower.findUnique({ where: { strategyId_followerUserId: { strategyId: strategy.id, followerUserId: client.id } } });
+    let account: (typeof accounts)[number] | undefined;
+    if (dto.brokerAccountId) {
+      account = accounts.find((a) => a.id === dto.brokerAccountId);
+      if (!account) throw new BadRequestException('That broker account does not belong to this client');
+    } else {
+      // Keep the client on the account (live / paper) they already trade on — see pickCopyAccount.
+      const others = await this.prisma.strategyFollower.findMany({
+        where: { followerUserId: client.id, NOT: { strategyId: strategy.id } },
+        orderBy: { updatedAt: 'desc' },
+        select: { brokerAccountId: true, copyStatus: true, stoppedReason: true },
+      });
+      account = pickCopyAccount(accounts, { current: existing?.brokerAccountId, others: others.filter((o) => !isRemoved(o)).map((o) => o.brokerAccountId) });
+    }
     // No demat at all: the client paper-trades on the internal paper account.
     const useAccount = account ?? (await this.trading.ensureLedgerAccount(client.id));
 
-    const existing = await this.prisma.strategyFollower.findUnique({ where: { strategyId_followerUserId: { strategyId: strategy.id, followerUserId: client.id } } });
     if (!existing && strategy.maxFollowers) {
       const n = await this.prisma.strategyFollower.count({ where: { strategyId: strategy.id } });
       if (n >= strategy.maxFollowers) throw new BadRequestException('This strategy is full');

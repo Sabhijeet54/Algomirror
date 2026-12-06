@@ -247,7 +247,7 @@ describe('AutomationService', () => {
       logEvent: jest.fn(async () => undefined),
     };
     const prices = { get: jest.fn(() => 230) };
-    const svc = new AutomationService(prisma as never, redis as never, { NODE_ENV: 'test' } as never, signals as never, hooks as never, prices as never);
+    const svc = new AutomationService(prisma as never, redis as never, { NODE_ENV: 'test' } as never, signals as never, hooks as never, prices as never, { knows: async () => true } as never);
     svc.onApplicationBootstrap();
     return {
       svc,

@@ -47,6 +47,21 @@ export class FnoCatalogService {
     return out.slice(0, limit);
   }
 
+  /**
+   * Is `name` a live F&O underlying on any exchange? null when no contract list could be loaded (then the
+   * caller must not block on it).
+   */
+  async knows(name: string): Promise<boolean | null> {
+    const n = name.trim().toUpperCase();
+    let loaded = false;
+    for (const ex of FNO_EXCHANGES) {
+      const book = await this.book(ex).catch(() => new Map() as Book);
+      if (book.size) loaded = true;
+      if (book.has(n)) return true;
+    }
+    return loaded ? false : null;
+  }
+
   /** Live expiries (nearest first) of one underlying, with lot size and strikes; `kind` filters options / futures. */
   async chain(exchange: FnoExchange, name: string, kind: 'OPT' | 'FUT') {
     const book = await this.book(exchange);
