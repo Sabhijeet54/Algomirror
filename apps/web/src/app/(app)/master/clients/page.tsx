@@ -17,7 +17,7 @@ import { Select } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { brokerLabel, formatDateTime } from '@/lib/format';
 import { useMe } from '@/lib/queries';
-import { type MasterClientRow, useDeleteMasterClient, useMasterClients, useMasterLicenceQuota } from '@/lib/trading';
+import { type MasterClientRow, useDeleteMasterClient, useMasterClients, useMasterLicenceQuota, useSetMasterClientStatus } from '@/lib/trading';
 
 const LIC = { NONE: 'No licence', ACTIVE: 'Active', EXPIRING: 'Expiring', EXPIRED: 'Expired' } as const;
 const LIC_TONE = { NONE: 'text-muted-foreground', ACTIVE: 'text-success', EXPIRING: 'text-warning', EXPIRED: 'text-destructive' } as const;
@@ -25,8 +25,21 @@ const LIC_TONE = { NONE: 'text-muted-foreground', ACTIVE: 'text-success', EXPIRI
 export default function MasterClientsPage() {
   const q = useMasterClients();
   const [search, setSearch] = useState('');
-  /** Connected-broker filter: a broker name, NONE (no broker connected) or all. */
+  /** Broker filter: a broker name, CONNECTED (demat connected now), NONE (no demat, or not connected) or all. */
   const [broker, setBroker] = useState('all');
+  const [active, setActive] = useState<'all' | 'ACTIVE' | 'DISABLED'>('all');
+  const setStatus = useSetMasterClientStatus();
+  const toggleStatus = (c: MasterClientRow) => {
+    const next = c.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE';
+    if (next === 'DISABLED' && !window.confirm(`Make ${c.name} inactive? They can't log in and auto trading of all their strategies stops. Open positions in the demat are not closed.`)) return;
+    setStatus.mutate(
+      { userId: c.userId, status: next },
+      {
+        onSuccess: (r) => toast.success(next === 'ACTIVE' ? `${c.name} is active — start their strategies again when ready` : `${c.name} is inactive${r.stopped ? ` (${r.stopped} strateg${r.stopped === 1 ? 'y' : 'ies'} stopped)` : ''}`),
+        onError: (e: Error) => toast.error(e.message),
+      },
+    );
+  };
   const [lic, setLic] = useState<MasterClientRow | null>(null);
   const [strat, setStrat] = useState<MasterClientRow | null>(null);
   const [addOpen, setAddOpen] = useState(false);
@@ -37,7 +50,9 @@ export default function MasterClientsPage() {
   const quota = useMasterLicenceQuota();
   const brokers = [...new Set((q.data ?? []).flatMap((c) => (c.broker ? [c.broker.broker] : [])))].sort();
   const rows = (q.data ?? []).filter((c) => {
-    if (broker === 'NONE' ? !!c.broker : broker !== 'all' && c.broker?.broker !== broker) return false;
+    const connected = c.broker?.status === 'CONNECTED';
+    if (broker === 'CONNECTED' ? !connected : broker === 'NONE' ? connected : broker !== 'all' && c.broker?.broker !== broker) return false;
+    if (active !== 'all' && (c.status === 'ACTIVE') !== (active === 'ACTIVE')) return false;
     const t = search.trim().toLowerCase();
     return !t || c.name.toLowerCase().includes(t) || c.email.toLowerCase().includes(t) || (c.mobile ?? '').includes(t);
   });
@@ -76,7 +91,13 @@ export default function MasterClientsPage() {
                   {brokerLabel(b)}
                 </option>
               ))}
+              <option value="CONNECTED">Connected</option>
               <option value="NONE">Not connected</option>
+            </Select>
+            <Select className="w-36" value={active} onChange={(e) => setActive(e.target.value as typeof active)} aria-label="Active / inactive">
+              <option value="all">All clients</option>
+              <option value="ACTIVE">Active</option>
+              <option value="DISABLED">Inactive</option>
             </Select>
           </div>
           <div className="overflow-x-auto">
@@ -88,6 +109,7 @@ export default function MasterClientsPage() {
                   <TableHead>Broker</TableHead>
                   <TableHead>Strategies</TableHead>
                   <TableHead>Licence</TableHead>
+                  <TableHead>Active</TableHead>
                   <TableHead className="text-right">Trades today</TableHead>
                   <TableHead className="text-right">Today P&amp;L</TableHead>
                   <TableHead />
@@ -96,7 +118,7 @@ export default function MasterClientsPage() {
               <TableBody>
                 {rows.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="py-8 text-center text-sm text-muted-foreground">
+                    <TableCell colSpan={9} className="py-8 text-center text-sm text-muted-foreground">
                       {q.isLoading ? 'Loading…' : q.error ? q.error.message : (q.data ?? []).length ? 'No clients match this filter.' : 'No clients yet — press “Create client”.'}
                     </TableCell>
                   </TableRow>
@@ -144,6 +166,23 @@ export default function MasterClientsPage() {
                           {c.demo ? <span className="ml-1 rounded bg-amber-100 px-1 text-amber-800">Demo</span> : null}
                         </div>
                         {c.licenceExpiresAt ? <div className="text-muted-foreground">till {formatDateTime(c.licenceExpiresAt)}</div> : null}
+                      </TableCell>
+                      <TableCell>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={c.status === 'ACTIVE'}
+                          aria-label={`${c.name}: ${c.status === 'ACTIVE' ? 'active' : 'inactive'}`}
+                          title={c.status === 'ACTIVE' ? 'Active — click to make inactive' : 'Inactive — click to make active'}
+                          disabled={setStatus.isPending && setStatus.variables?.userId === c.userId}
+                          onClick={() => toggleStatus(c)}
+                          className="flex items-center gap-2 text-xs disabled:opacity-50"
+                        >
+                          <span className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors ${c.status === 'ACTIVE' ? 'bg-success' : 'bg-muted-foreground/30'}`}>
+                            <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-all ${c.status === 'ACTIVE' ? 'left-[18px]' : 'left-0.5'}`} />
+                          </span>
+                          <span className={c.status === 'ACTIVE' ? 'text-success' : 'text-muted-foreground'}>{c.status === 'ACTIVE' ? 'Active' : 'Inactive'}</span>
+                        </button>
                       </TableCell>
                       <TableCell className="text-right tabular-nums">{c.todayTrades}</TableCell>
                       <TableCell className="text-right font-medium">

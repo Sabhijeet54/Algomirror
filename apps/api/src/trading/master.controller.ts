@@ -282,6 +282,42 @@ export class MasterController {
   }
 
   /**
+   * Active / inactive switch for one of my clients (e.g. demo over and not paid). Inactive: login is blocked,
+   * every session ends and auto trading of all the client's strategies stops. Active again: the client can log
+   * in; copying stays OFF until it is started again. Positions in the demat are not touched.
+   */
+  @HttpCode(HttpStatus.OK)
+  @Post('clients/:userId/status')
+  async clientStatus(@CurrentUser() user: RequestUser, @Param('userId') userId: string, @Body() dto: UpdateUserStatusDto, @Req() req: Request) {
+    const u = await this.myClient(user, userId);
+    const actor = user.actorId ?? user.id;
+    if (u.status === dto.status) return { userId, status: u.status, stopped: 0 };
+    let stopped = 0;
+    if (dto.status === 'DISABLED') {
+      const now = new Date();
+      await this.prisma.user.update({ where: { id: userId }, data: { status: 'DISABLED', disabledAt: now, disabledReason: dto.reason ?? 'Made inactive by master' } });
+      const r = await this.prisma.strategyFollower.updateMany({
+        where: { followerUserId: userId, copyStatus: { not: 'OFF' } },
+        data: { copyStatus: 'OFF', stoppedAt: now, stoppedReason: 'Account made inactive', stoppedByUserId: actor },
+      });
+      stopped = r.count;
+      await this.prisma.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now } });
+    } else {
+      await this.prisma.user.update({ where: { id: userId }, data: { status: 'ACTIVE', disabledAt: null, disabledReason: null } });
+    }
+    await this.audit.log({
+      action: dto.status === 'ACTIVE' ? 'ADMIN_ENABLED_USER' : 'ADMIN_DISABLED_USER',
+      actorUserId: actor,
+      targetType: 'User',
+      targetId: userId,
+      metadata: { byMaster: true, stoppedFollows: stopped, ...(dto.reason ? { reason: dto.reason } : {}) },
+      client: clientInfo(req),
+    });
+    this.accountEvents.emit({ type: 'settings', brokerAccountId: '', userId });
+    return { userId, status: dto.status, stopped };
+  }
+
+  /**
    * Licence limit set by the admin: a 30-day / custom licence uses one licence from the master's quota.
    * Demo and 2-day (trial) licences are free — they never count against the limit. Custom periods need the
    * admin's permission.

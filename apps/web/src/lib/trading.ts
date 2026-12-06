@@ -453,6 +453,17 @@ export function useDeleteMasterClient() {
     },
   });
 }
+/** Master: make a client active / inactive (inactive blocks login and stops all copying). */
+export function useSetMasterClientStatus() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ userId, status }: { userId: string; status: 'ACTIVE' | 'DISABLED' }) =>
+      api<{ userId: string; status: string; stopped: number }>(`/master/clients/${userId}/status`, { method: 'POST', body: { status } }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['master'] });
+    },
+  });
+}
 export const useMasterClient = (userId: string | null, range: HistoryRange) =>
   useQuery({
     queryKey: ['master', 'client-detail', userId, range],
