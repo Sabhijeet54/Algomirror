@@ -28,7 +28,7 @@ function initForm(form: HTMLFormElement) {
   const plan = plans.find((p) => p.id === (q.get('plan') ?? '').toUpperCase());
   const msg = form.querySelector<HTMLTextAreaElement>('textarea[name="message"]');
   if (plan && msg && !msg.value) {
-    msg.value = `I would like the ${plan.name} plan (₹${plan.price} ${plan.per}).`;
+    msg.value = `I would like the ${plan.name} plan (₹${plan.price} + GST ${plan.per}).`;
     if (sel) sel.value = 'TRADING_PLAN';
   }
 

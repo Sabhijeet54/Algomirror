@@ -49,12 +49,12 @@ export const site = {
 /** Brokers the platform connects to today. */
 export const brokers = ['Zerodha', 'Angel One', 'Upstox', 'Dhan', 'Fyers', 'Kotak Neo', '5paisa', 'Alice Blue', 'Groww', 'Motilal Oswal'];
 
-/** Pricing: exactly as given by the client. */
+/** Pricing set by the owner (Dec 2026). All prices are plus GST. Monthly has no maintenance charge. */
 export const plans = [
   {
     id: 'MONTHLY',
     name: 'Monthly',
-    price: '14,000',
+    price: '11,200',
     per: 'per month',
     popular: false,
     features: [
@@ -63,13 +63,13 @@ export const plans = [
       '1 research indicator',
       'WhatsApp and call support',
       'Remote support',
-      '₹1,500 maintenance charge per month',
+      'No maintenance charge',
     ],
   },
   {
     id: 'QUARTERLY',
     name: 'Quarterly',
-    price: '34,000',
+    price: '27,200',
     per: 'per quarter',
     popular: true,
     features: [
@@ -84,7 +84,7 @@ export const plans = [
   {
     id: 'HALF_YEARLY',
     name: 'Half yearly',
-    price: '49,999',
+    price: '39,999',
     per: 'per 6 months',
     popular: false,
     features: [
@@ -192,7 +192,7 @@ export const faqs = [
   },
   {
     q: 'What is the ₹1,500 maintenance charge?',
-    a: 'A monthly charge on every plan that covers servers, broker connections and ongoing upkeep of your setup.',
+    a: 'A monthly charge on the quarterly and half yearly plans that covers servers, broker connections and ongoing upkeep of your setup. The monthly plan has no maintenance charge. All prices are plus GST.',
   },
   {
     q: 'Is profit guaranteed?',

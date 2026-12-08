@@ -12,7 +12,7 @@ import { plans, site } from '../data/site';
           <span>₹</span>
           {p.price}
         </p>
-        <p class="plan__per">{p.per}</p>
+        <p class="plan__per"><strong>+ GST</strong> · {p.per}</p>
         <ul class="plan__list">
           {p.features.map((f) => (
             <li>
@@ -29,5 +29,5 @@ import { plans, site } from '../data/site';
   }
 </div>
 <p class="plans__note">
-  Not sure which plan fits you? <a href="/contact/?interest=STRATEGY_SUBSCRIPTION">Talk to us</a> and we will help you choose.
+  All prices are plus GST as applicable. Not sure which plan fits you? <a href="/contact/?interest=STRATEGY_SUBSCRIPTION">Talk to us</a> and we will help you choose.
 </p>
