@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, HttpCode, HttpStatus, Inject, NotFoundException, Param, Patch, Post, Put, Query, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, HttpCode, HttpStatus, Inject, Logger, NotFoundException, Param, Patch, Post, Put, Query, Req } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import type Redis from 'ioredis';
@@ -35,6 +35,7 @@ import { MasterOrderService } from './master-order.service';
 import { WebhookService } from './webhook.service';
 import { AutomationService } from './automation.service';
 import { OrbService } from './orb.service';
+import { MailService } from '../notifications/mail.service';
 import { emailTrialUsed, isTrialLicence, licenceExpiry, licenceHistory, trialUsed } from '../common/licence';
 
 /** Everything a master trader needs: strategies, followers, live account data and trade placement. */
@@ -61,7 +62,23 @@ export class MasterController {
     private readonly hooks: WebhookService,
     private readonly automation: AutomationService,
     private readonly orb: OrbService,
+    private readonly mail: MailService,
   ) {}
+
+  private readonly logger = new Logger('MasterController');
+
+  /** The master's brand: accounts they create belong to it (its mailbox, app address and name). */
+  private async masterBrand(masterId: string): Promise<string> {
+    const m = await this.prisma.user.findUnique({ where: { id: masterId }, select: { brand: true } });
+    return m?.brand ?? 'sanchay';
+  }
+
+  /** Best effort: the account exists either way; a mail failure is only logged. */
+  private sendWelcome(u: { id: string; email: string; name: string; brand: string; demo: boolean }, password: string, opts: { staff: boolean; licenceDays?: number | null }) {
+    void this.mail
+      .sendWelcome(u.email, u.name, password, { ...opts, demo: u.demo, brand: u.brand })
+      .catch((err: Error) => this.logger.error(`Could not send welcome email to user ${u.id}: ${err.message}`));
+  }
 
   private async own(user: RequestUser, id: string): Promise<Strategy> {
     const s = await this.prisma.strategy.findUnique({ where: { id } });
@@ -353,11 +370,13 @@ export class MasterController {
         role: 'FOLLOWER',
         parentUserId: user.id,
         demo: !!dto.demo,
+        brand: await this.masterBrand(user.id),
         passwordHash: await hashPassword(dto.password),
         emailVerifiedAt: now,
         ...(dto.licenceDays ? { licenceDays: dto.licenceDays, licenceAssignedAt: now, licenceExpiresAt: licenceExpiry(now, dto.licenceDays) } : {}),
       },
     });
+    this.sendWelcome(u, dto.password, { staff: false, licenceDays: dto.licenceDays });
     await this.audit.log({ action: 'PROFILE_UPDATED', actorUserId: user.actorId ?? user.id, targetType: 'User', targetId: u.id, metadata: { createdByMaster: true, licenceDays: dto.licenceDays ?? null, demo: !!dto.demo, ...(dto.licenceDays ? { expiresAt: u.licenceExpiresAt?.toISOString() } : {}) }, client: clientInfo(req) });
     return { id: u.id, name: u.name, email: u.email };
   }
@@ -453,8 +472,9 @@ export class MasterController {
     this.noSubAdmin(user);
     if (await this.prisma.user.findUnique({ where: { email: dto.email } })) throw new BadRequestException('A user with this email already exists');
     const u = await this.prisma.user.create({
-      data: { name: dto.name, email: dto.email, mobile: dto.mobile ?? null, role: 'SUB_ADMIN', parentUserId: user.id, passwordHash: await hashPassword(dto.password), emailVerifiedAt: new Date() },
+      data: { name: dto.name, email: dto.email, mobile: dto.mobile ?? null, role: 'SUB_ADMIN', parentUserId: user.id, brand: await this.masterBrand(user.id), passwordHash: await hashPassword(dto.password), emailVerifiedAt: new Date() },
     });
+    this.sendWelcome(u, dto.password, { staff: true });
     await this.audit.log({ action: 'PROFILE_UPDATED', actorUserId: user.id, targetType: 'User', targetId: u.id, metadata: { subAdminCreated: true }, client: clientInfo(req) });
     return { id: u.id, name: u.name, email: u.email };
   }

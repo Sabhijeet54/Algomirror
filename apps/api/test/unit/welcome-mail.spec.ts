@@ -3,7 +3,7 @@ import { MailService } from '../../src/notifications/mail.service';
 describe('MailService.sendWelcome', () => {
   const make = () => {
     const svc = new MailService({ SMTP_HOST: '', APP_ENV: 'development', WEB_ORIGIN: 'https://trade.example.com', MAIL_FROM: 'Sanchay Technologies <no-reply@example.com>' } as never);
-    const sent: { to: string; subject: string; text: string; html?: string }[] = [];
+    const sent: { to: string; subject: string; text: string; html?: string; bcc?: string }[] = [];
     jest.spyOn(svc, 'send').mockImplementation(async (m) => void sent.push(m));
     return { svc, sent };
   };
@@ -23,5 +23,13 @@ describe('MailService.sendWelcome', () => {
     await svc.sendWelcome('m@b.com', 'M', 'pw', { staff: true, demo: true });
     expect(sent[0].text).toContain('/master-login');
     expect(sent[0].text).toContain('demo licence');
+  });
+
+  it('sends a hidden copy to the brand inbox', async () => {
+    const { svc, sent } = make();
+    await svc.sendWelcome('a@b.com', 'A', 'pw', { staff: false });
+    expect(sent[0].bcc).toBe('no-reply@example.com');
+    await svc.sendWelcome('c@d.com', 'C', 'pw', { staff: false, brand: 'silverline' });
+    expect(sent[1].bcc).toBeUndefined(); // no Silverline mailbox configured in this test
   });
 });

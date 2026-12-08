@@ -10,6 +10,7 @@ export interface MailMessage {
   html?: string;
   replyTo?: string;
   cc?: string;
+  bcc?: string;
 }
 
 /**
@@ -44,6 +45,15 @@ export class MailService {
     return brandInfo(key, this.config);
   }
 
+  /** The brand's own inbox, which gets a hidden copy of account mails (the enquiry inbox, else the sending mailbox). */
+  copyAddress(brand: Brand): string | undefined {
+    const main = /<([^>]+)>/.exec(this.config.MAIL_FROM)?.[1] ?? this.config.SMTP_USER;
+    const addr = brand.key === 'silverline'
+      ? this.config.SILVERLINE_ENQUIRY_NOTIFY_EMAIL || brand.mailbox
+      : this.config.ENQUIRY_NOTIFY_EMAIL || main;
+    return addr || undefined;
+  }
+
   /** Sends as the given brand (default: the main brand). */
   async send(message: MailMessage, brandKey?: string | null): Promise<void> {
     const brand = this.brand(brandKey);
@@ -60,7 +70,7 @@ export class MailService {
       return;
     }
     if (this.config.APP_ENV === 'development') {
-      this.logger.log(`[dev mail] brand=${brand.key} to=${message.to} subject="${message.subject}"\n${message.text}`);
+      this.logger.log(`[dev mail] brand=${brand.key} to=${message.to}${message.bcc ? ` bcc=${message.bcc}` : ''} subject="${message.subject}"\n${message.text}`);
       return;
     }
     this.logger.warn(`SMTP not configured; email "${message.subject}" was not sent.`);
@@ -134,7 +144,11 @@ ${button(link, 'Confirm my email')}
 ${button(link, 'Sign in')}
 <p style="color:#6b7280;font-size:13px">Please change your password after your first sign-in (Settings → Password).</p>`,
     );
-    await this.send({ to, subject: `Your ${brand.name} account is ready`, text: lines.join('\n'), html }, brand.key);
+    const bcc = this.copyAddress(brand);
+    await this.send(
+      { to, subject: `Your ${brand.name} account is ready`, text: lines.join('\n'), html, ...(bcc && bcc !== to ? { bcc } : {}) },
+      brand.key,
+    );
   }
 }
 
