@@ -25,6 +25,7 @@ const jsonLd = {
   description: site.description,
   email: site.email,
   contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: site.email, areaServed: 'IN' },
+  address: { '@type': 'PostalAddress', addressLocality: 'Guna', addressRegion: 'Madhya Pradesh', addressCountry: 'IN' },
 };
 const year = new Date().getFullYear();
 const risk = [

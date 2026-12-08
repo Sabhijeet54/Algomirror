@@ -15,8 +15,8 @@ export const company = {
   phoneHref: '+910000000000',
   /** TODO: WhatsApp number in international form without + (wa.me link) */
   whatsapp: '910000000000',
-  /** TODO: registered office address */
-  address: 'Registered office address (to be added)',
+  /** Office address (add street / PIN when available) */
+  address: 'Guna, Madhya Pradesh, India',
   /** TODO: GSTIN */
   gst: 'GSTIN to be added',
   email: 'info@silverlinesolution.in',
