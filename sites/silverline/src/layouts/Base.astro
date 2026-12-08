@@ -72,11 +72,11 @@ const risk = [
     <div class="strip">
       <div class="wrap strip__in">
         <div class="strip__l">
-          <a href={`tel:${company.phoneHref}`}><Icon name="phone" />{company.phone}</a>
-          <a href={`mailto:${company.email}`} class="strip__hide"><Icon name="mail" />{company.email}</a>
+          <a href={`mailto:${company.email}`}><Icon name="mail" />{company.email}</a>
         </div>
         <div class="strip__r strip__hide">
           <span>{company.hours}</span>
+          <span class="strip__247"><Icon name="clock" />{company.emailHours}</span>
         </div>
       </div>
     </div>
@@ -169,8 +169,7 @@ const risk = [
         <div>
           <h2>Contact</h2>
           <ul class="foot__contact">
-            <li><Icon name="phone" /><a href={`tel:${company.phoneHref}`}>{company.phone}</a></li>
-            <li><Icon name="mail" /><a href={`mailto:${company.email}`}>{company.email}</a></li>
+            <li><Icon name="mail" /><span><a href={`mailto:${company.email}`}>{company.email}</a><br />{company.emailHours}</span></li>
             <li><Icon name="pin" /><span>{company.address}</span></li>
             <li><Icon name="clock" /><span>{company.hours}</span></li>
           </ul>

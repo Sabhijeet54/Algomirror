@@ -80,6 +80,7 @@ main:focus { outline: none; }
 .strip a:hover { color: #fff; }
 .strip .icon { width: 14px; height: 14px; color: var(--green-2); }
 .strip__l, .strip__r { display: flex; gap: 20px; align-items: center; }
+.strip__247 { display: inline-flex; align-items: center; gap: 6px; color: #fff; font-weight: 600; }
 @media (max-width: 640px) { .strip__hide { display: none !important; } }
 
 .top { position: sticky; top: 0; z-index: 50; background: rgba(255, 255, 255, 0.86); backdrop-filter: saturate(1.6) blur(14px); -webkit-backdrop-filter: saturate(1.6) blur(14px); border-bottom: 1px solid transparent; transition: box-shadow 0.3s, border-color 0.3s; }

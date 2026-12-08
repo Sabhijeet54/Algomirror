@@ -16,11 +16,9 @@ import { company } from '../data/site';
   <section class="sec" style="padding-top:0">
     <div class="wrap contact">
       <div class="contact__info" data-reveal data-stagger>
-        <a class="info" href={`tel:${company.phoneHref}`}><Icon name="phone" /><div><b>Call us</b><span>{company.phone}</span></div></a>
-        <a class="info" href={`https://wa.me/${company.whatsapp}`} target="_blank" rel="noopener"><Icon name="whatsapp" /><div><b>WhatsApp</b><span>Message us any time</span></div></a>
-        <a class="info" href={`mailto:${company.email}`}><Icon name="mail" /><div><b>Email</b><span>{company.email}</span></div></a>
+        <a class="info" href={`mailto:${company.email}`}><Icon name="mail" /><div><b>Email · 24/7</b><span>{company.email}</span></div></a>
         <div class="info"><Icon name="pin" /><div><b>Office</b><span>{company.address}</span></div></div>
-        <div class="info"><Icon name="clock" /><div><b>Hours</b><span>{company.hours}</span></div></div>
+        <div class="info"><Icon name="clock" /><div><b>Office hours</b><span>{company.hours}<br />{company.emailHours}</span></div></div>
       </div>
       <div class="contact__form" data-reveal>
         <h2>Send us a message</h2>

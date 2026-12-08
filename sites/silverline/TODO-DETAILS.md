@@ -4,12 +4,12 @@ All of these live in `src/data/site.ts` (the `company` object) unless noted. Aft
 
 | What | Where it shows | Now |
 |---|---|---|
-| Phone number (`phone`, `phoneHref`) | Top strip, footer, contact page, privacy, terms | +91 00000 00000 (placeholder) |
-| WhatsApp number (`whatsapp`) | Contact page WhatsApp card | 910000000000 (placeholder) |
 | Office address (`address`) | Footer, contact page, privacy, terms | Guna, Madhya Pradesh, India (add street and PIN if wanted) |
 | Company legal name (`legalName`) | Footer ©, terms, privacy | "Silverline Solution" |
 | GSTIN (`gst`) | Footer | placeholder text |
-| Office hours (`hours`) | Top strip, footer, contact page | Monday to Friday, 9:00 am to 6:00 pm (please confirm) |
+| Office hours (`hours`, `emailHours`) | Top strip, footer, contact page | Monday to Friday, 9 am to 6 pm; email support 24/7 |
+
+No phone or WhatsApp number is shown on the site (by choice). The forms still ask visitors for their number.
 | Email | everywhere | info@silverlinesolution.in (set) |
 | Logo | `src/components/Logo.astro`, `public/brand/*.png`, `public/favicon.*`, `public/og.png` | first-version wordmark |
 

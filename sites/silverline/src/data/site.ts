@@ -10,17 +10,14 @@ export const APP = 'https://trade.silverlinesolution.in';
 export const company = {
   /** TODO: registered legal name, e.g. "Silverline Solution Private Limited" */
   legalName: 'Silverline Solution',
-  /** TODO: real phone / WhatsApp number (digits only for links) */
-  phone: '+91 00000 00000',
-  phoneHref: '+910000000000',
-  /** TODO: WhatsApp number in international form without + (wa.me link) */
-  whatsapp: '910000000000',
   /** Office address (add street / PIN when available) */
   address: 'Guna, Madhya Pradesh, India',
   /** TODO: GSTIN */
   gst: 'GSTIN to be added',
   email: 'info@silverlinesolution.in',
-  hours: 'Monday to Friday, 9:00 am to 6:00 pm',
+  hours: 'Monday to Friday, 9 am to 6 pm',
+  /** Email is answered round the clock. */
+  emailHours: 'Email support 24/7',
 };
 
 export const site = {
@@ -203,7 +200,7 @@ export const faqs = [
   },
   {
     q: 'How do I get help?',
-    a: 'Call or WhatsApp us, or ask for a remote session and we will set it up with you. Half-yearly plans also get a dedicated relationship manager.',
+    a: 'Email us at info@silverlinesolution.in any time, 24/7, or send the contact form. Our team works Monday to Friday, 9 am to 6 pm, and clients get WhatsApp, call and remote support. Half-yearly plans also get a dedicated relationship manager.',
   },
 ];
 
