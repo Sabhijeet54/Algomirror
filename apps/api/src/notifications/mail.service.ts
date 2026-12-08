@@ -1,7 +1,7 @@
 import { Global, Inject, Injectable, Logger, Module } from '@nestjs/common';
 import nodemailer, { Transporter } from 'nodemailer';
 import { API_CONFIG, ApiConfig } from '../config/config.module';
-import { Brand, BrandKey, brandInfo } from '../common/brand';
+import { Brand, BrandKey, brandInfo, DEFAULT_BRAND } from '../common/brand';
 
 export interface MailMessage {
   to: string;
@@ -18,8 +18,8 @@ export interface MailMessage {
  * Without SMTP: in APP_ENV=development the message is written to the API log so the
  * verification flow can be exercised locally; elsewhere the send is skipped with a warning.
  *
- * Several brands: a brand with its own mailbox (Silverline) sends through that mailbox when its password is set;
- * otherwise its mail goes out through the main mailbox under the brand's name, with replies to its own address.
+ * Several brands: each brand sends only from its own mailbox. Silverline mail goes out through the Silverline
+ * mailbox; until its password is set that mail is skipped (logged), never sent from the main (Sanchay) mailbox.
  */
 @Injectable()
 export class MailService {
@@ -62,11 +62,13 @@ export class MailService {
       await own.sendMail({ from: `${brand.name} <${brand.mailbox}>`, ...message });
       return;
     }
+    // A brand with its own mailbox never borrows the main one: Silverline clients must not see Sanchay's address.
+    if (brand.key !== DEFAULT_BRAND && this.transporter) {
+      this.logger.warn(`${brand.name} mailbox password not set; email "${message.subject}" to ${message.to} was not sent.`);
+      return;
+    }
     if (this.transporter) {
-      const mainAddress = /<([^>]+)>/.exec(this.config.MAIL_FROM)?.[1] ?? this.config.SMTP_USER ?? '';
-      const from = brand.mailbox && mainAddress ? `${brand.name} <${mainAddress}>` : this.config.MAIL_FROM;
-      const replyTo = message.replyTo ?? brand.mailbox ?? undefined;
-      await this.transporter.sendMail({ from, ...message, ...(replyTo ? { replyTo } : {}) });
+      await this.transporter.sendMail({ from: this.config.MAIL_FROM, ...message });
       return;
     }
     if (this.config.APP_ENV === 'development') {

@@ -33,3 +33,15 @@ describe('MailService.sendWelcome', () => {
     expect(sent[1].bcc).toBeUndefined(); // no Silverline mailbox configured in this test
   });
 });
+
+describe('MailService.send per brand', () => {
+  it('never sends Silverline mail from the main mailbox', async () => {
+    const svc = new MailService({ SMTP_HOST: 'smtp.example.com', SMTP_PORT: 465, SMTP_USER: 'info@sanchay.test', SMTP_PASSWORD: 'x', APP_ENV: 'production', WEB_ORIGIN: 'https://trade.example.com', MAIL_FROM: 'Sanchay <info@sanchay.test>', SILVERLINE_SMTP_USER: 'info@silverlinesolution.in' } as never);
+    const main = (svc as unknown as { transporter: { sendMail: jest.Mock } }).transporter;
+    main.sendMail = jest.fn().mockResolvedValue({});
+    await svc.send({ to: 'c@d.com', subject: 's', text: 't' }, 'silverline');
+    expect(main.sendMail).not.toHaveBeenCalled();
+    await svc.send({ to: 'c@d.com', subject: 's', text: 't' }, 'sanchay');
+    expect(main.sendMail).toHaveBeenCalledWith(expect.objectContaining({ from: 'Sanchay <info@sanchay.test>' }));
+  });
+});

@@ -62,7 +62,7 @@ jobs:
           MAIL_FROM: Sanchay Technologies <info@sanchaytechnologies.com>
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           # Silverline Solution mailbox (Hostinger). Add the SILVERLINE_SMTP_PASSWORD secret; until then Silverline mail
-          # goes out through the main mailbox under the Silverline name.
+          # is skipped (never sent from the Sanchay mailbox).
           SILVERLINE_SMTP_USER: info@silverlinesolution.in
           SILVERLINE_ENQUIRY_NOTIFY_EMAIL: info@silverlinesolution.in
           SILVERLINE_SMTP_PASSWORD: ${{ secrets.SILVERLINE_SMTP_PASSWORD }}
