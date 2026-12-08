@@ -94,6 +94,7 @@ export function toAdminUserListItem(u: User & { brokerAccounts: Pick<BrokerAccou
     licenceAssignedAt: iso(u.licenceAssignedAt),
     licenceExpiresAt: iso(u.licenceExpiresAt),
     licenceStatus: licenceStatus(u.licenceExpiresAt),
+    brand: u.brand,
   };
 }
 

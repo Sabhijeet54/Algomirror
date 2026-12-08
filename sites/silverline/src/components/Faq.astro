@@ -1,0 +1,25 @@
+---
+import Icon from './Icon.astro';
+import { faqs } from '../data/site';
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+};
+---
+<div class="faq" data-reveal data-stagger>
+  {
+    faqs.map((f) => (
+      <details>
+        <summary>
+          {f.q}
+          <Icon name="plus" />
+        </summary>
+        <div class="faq__a">
+          <p>{f.a}</p>
+        </div>
+      </details>
+    ))
+  }
+</div>
+<script type="application/ld+json" set:html={JSON.stringify(ld)} />

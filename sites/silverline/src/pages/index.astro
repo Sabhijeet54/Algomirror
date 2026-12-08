@@ -1,0 +1,194 @@
+---
+import Base from '../layouts/Base.astro';
+import Cta from '../components/Cta.astro';
+import Faq from '../components/Faq.astro';
+import HeroChart from '../components/HeroChart.astro';
+import Icon from '../components/Icon.astro';
+import Pricing from '../components/Pricing.astro';
+import QuickForm from '../components/QuickForm.astro';
+import { brokers, comparison, features, gains, pains, promises, site, steps } from '../data/site';
+
+const titleWords = ['Trade', 'on', 'rules,'];
+const titleWords2 = ['not', 'on'];
+const rotating = ['emotions.', 'hunches.', 'fear.'];
+---
+<Base>
+  <!-- Hero -->
+  <section class="hero" data-hero aria-labelledby="hero-h">
+    <div class="hero__grid" aria-hidden="true"></div>
+    <HeroChart />
+    <div class="wrap hero__in">
+      <div>
+        <p class="hero__tag"><b>Automated</b> Index trading on your own broker account</p>
+        <h1 class="hero__title" id="hero-h">
+          <span class="sr-only">Trade on rules, not on emotions.</span>
+          <span aria-hidden="true">
+          {titleWords.map((w) => <><span class="w"><span>{w}</span></span>{' '}</>)}
+          <br />
+          {titleWords2.map((w) => <><span class="w"><span>{w}</span></span>{' '}</>)}
+          <span class="w"><span class="hero__rot" data-rotate>{rotating.map((r) => <span>{r}</span>)}</span></span>
+          </span>
+        </h1>
+        <p class="hero__sub">
+          Silverline places your entries, stop losses and exits automatically, by tested research indicators, inside limits you
+          control. You keep your money in your own demat. We do the watching.
+        </p>
+        <div class="hero__cta">
+          <a href={site.signup} class="btn btn--lg" data-magnetic>Get started <Icon name="arrow" /></a>
+          <a href="#plans" class="btn btn--light btn--lg">See plans</a>
+        </div>
+        <ul class="hero__trust">
+          <li><Icon name="wallet" />Funds stay in your account</li>
+          <li><Icon name="pause" />Pause any time</li>
+          <li><Icon name="headset" />WhatsApp and call support</li>
+        </ul>
+      </div>
+      <div class="glass">
+        <h2>Talk to an expert</h2>
+        <p>Free demo and a call back from our team.</p>
+        <QuickForm />
+      </div>
+    </div>
+  </section>
+
+  <!-- Brokers -->
+  <div class="brokers" aria-label="Supported brokers">
+    <div class="wrap brokers__in">
+      <p class="brokers__label">Works with your broker</p>
+      <div class="brokers__mask">
+        <div class="brokers__track">
+          {[...brokers, ...brokers].map((b, i) => <span aria-hidden={i >= brokers.length ? 'true' : undefined}>{b}</span>)}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Platform -->
+  <section class="sec sec--silver" id="platform" aria-labelledby="platform-h">
+    <div class="wrap">
+      <div class="head" data-reveal>
+        <span class="eyebrow">The platform</span>
+        <h2 class="h2" id="platform-h">Everything a disciplined trader needs, <em>on autopilot</em></h2>
+        <p class="lead">One system that reads the market by your research indicators, places the orders and guards the risk, every single trading day.</p>
+      </div>
+      <div class="cards" data-reveal data-stagger>
+        {
+          features.map((f) => (
+            <article class="card">
+              <span class="card__ic"><Icon name={f.icon} /></span>
+              <h3>{f.title}</h3>
+              <p>{f.text}</p>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Manual vs automated -->
+  <section class="sec sec--white" aria-labelledby="why-h">
+    <div class="wrap">
+      <div class="head" data-reveal>
+        <span class="eyebrow">Why automate</span>
+        <h2 class="h2" id="why-h">Manual trading vs <em>Silverline automation</em></h2>
+        <p class="lead">The same idea, traded two ways. Here is what changes when rules place the orders instead of nerves.</p>
+      </div>
+      <div class="cmp" role="table" aria-label="Manual trading compared with Silverline automation">
+        <div class="cmp__row cmp__head" role="row">
+          <div role="columnheader">What</div>
+          <div class="cmp__m" role="columnheader">Manual trading</div>
+          <div class="cmp__a" role="columnheader">With Silverline</div>
+        </div>
+        {
+          comparison.map((c) => (
+            <div class="cmp__row" role="row">
+              <div class="cmp__t" role="rowheader">{c.topic}</div>
+              <div class="cmp__m" role="cell"><span class="dot"><Icon name="x" /></span>{c.manual}</div>
+              <div class="cmp__a" role="cell"><span class="dot"><Icon name="check" /></span>{c.auto}</div>
+            </div>
+          ))
+        }
+      </div>
+
+      <div class="vs">
+        <div class="vs__box vs__bad" data-reveal>
+          <h3><Icon name="x" size={14} /> Trading by hand</h3>
+          <ul>{pains.map((p) => <li><Icon name="x" />{p}</li>)}</ul>
+        </div>
+        <div class="vs__box vs__good" data-reveal>
+          <h3><Icon name="check" size={14} /> Trading with Silverline</h3>
+          <ul>{gains.map((g) => <li><Icon name="check" />{g}</li>)}</ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section class="sec sec--dark" id="how" aria-labelledby="how-h">
+    <div class="wrap">
+      <div class="head" data-reveal>
+        <span class="eyebrow">How it works</span>
+        <h2 class="h2" id="how-h">From sign up to <em>first automated trade</em></h2>
+        <p class="lead">Four steps, and our team is with you on each one.</p>
+      </div>
+      <div class="steps" role="list">
+        <span class="steps__line" aria-hidden="true"><i></i></span>
+        {
+          steps.map((s, i) => (
+            <div class="step" role="listitem">
+              <span class="step__n">{i + 1}</span>
+              <h3>{s.title}</h3>
+              <p>{s.text}</p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing -->
+  <section class="sec sec--silver" id="pricing" aria-labelledby="pricing-h">
+    <div class="wrap">
+      <div class="head" data-reveal>
+        <span class="eyebrow">Pricing</span>
+        <h2 class="h2" id="pricing-h">Choose your <em>plan</em></h2>
+        <p class="lead">Every plan is completely automated. Longer plans add more research indicators and closer support.</p>
+      </div>
+      <Pricing />
+    </div>
+  </section>
+
+  <!-- Promises -->
+  <section class="sec sec--dark" aria-labelledby="trust-h">
+    <div class="wrap">
+      <div class="head" data-reveal>
+        <span class="eyebrow">Your control</span>
+        <h2 class="h2" id="trust-h">Automation, <em>without letting go</em></h2>
+      </div>
+      <div class="promise" data-reveal data-stagger>
+        {
+          promises.map((p, i) => (
+            <div>
+              <Icon name={['wallet', 'pause', 'lock'][i]!} />
+              <h3>{p.title}</h3>
+              <p>{p.text}</p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="sec" id="faq" aria-labelledby="faq-h">
+    <div class="wrap">
+      <div class="head" data-reveal>
+        <span class="eyebrow">Got questions?</span>
+        <h2 class="h2" id="faq-h">Frequently asked <em>questions</em></h2>
+      </div>
+      <Faq />
+    </div>
+  </section>
+
+  <Cta />
+</Base>

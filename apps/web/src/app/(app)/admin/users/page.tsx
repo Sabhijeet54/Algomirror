@@ -13,6 +13,7 @@ import { EnumSelect } from '@/components/enum-select';
 import { Field, FilterBar } from '@/components/filter-bar';
 import { PageHeader } from '@/components/page-header';
 import { Pagination } from '@/components/pagination';
+import { Badge } from '@/components/ui/badge';
 import { StatusBadge } from '@/components/status-badge';
 import { TableEmpty, TableError, TableLoading } from '@/components/table-states';
 import { Card } from '@/components/ui/card';
@@ -121,6 +122,11 @@ export default function AdminUsersPage() {
                     <Link href={`/admin/users/${u.id}`} className="font-medium hover:underline">
                       {u.name}
                     </Link>
+                    {u.brand === 'silverline' && (
+                      <Badge variant="outline" className="ml-2 align-middle text-[10px]" title="Signed up on trade.silverlinesolution.in">
+                        Silverline
+                      </Badge>
+                    )}
                     <div className="text-xs text-muted-foreground">{u.email}</div>
                     {u.brokerAccounts.length ? (
                       <div className="mt-1 flex flex-wrap gap-1">

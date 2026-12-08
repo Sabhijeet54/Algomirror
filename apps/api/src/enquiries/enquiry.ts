@@ -145,7 +145,7 @@ const LABEL: Record<string, string> = {
 const label = (v: string | undefined) => (v ? (LABEL[v] ?? v) : '');
 
 /** The owner's notification email for a new enquiry (plain text; reply goes to the visitor). */
-export function enquiryMail(e: EnquiryInput, at: Date, adminLink: string): { subject: string; text: string } {
+export function enquiryMail(e: EnquiryInput, at: Date, adminLink: string, site = 'sanchaytechnologies.com'): { subject: string; text: string } {
   const what = e.kind === 'PARTNER' ? 'Partner request' : 'Client enquiry';
   const when = at.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
   const rows: [string, string | null | undefined][] = [
@@ -166,6 +166,45 @@ export function enquiryMail(e: EnquiryInput, at: Date, adminLink: string): { sub
     .join('\n');
   return {
     subject: `${what}: ${e.name}${e.company ? ` (${e.company})` : ''} · ${label(e.interest)}`,
-    text: `New ${what.toLowerCase()} from sanchaytechnologies.com\n\n${body}${e.message ? `\n\nMessage:\n${e.message}` : ''}\n\nReply to this email to answer ${e.name} directly.\nAll enquiries: ${adminLink}\n`,
+    text: `New ${what.toLowerCase()} from ${site}\n\n${body}${e.message ? `\n\nMessage:\n${e.message}` : ''}\n\nReply to this email to answer ${e.name} directly.\nAll enquiries: ${adminLink}\n`,
   };
+}
+
+/**
+ * One email for both sides (Silverline): sent to the team with the visitor in CC, so it reads as the visitor's
+ * confirmation and the team's notification at once. No admin link, because the visitor sees it.
+ */
+export function enquiryReceipt(e: EnquiryInput, at: Date, brandName: string, site: string): { subject: string; text: string; html: string } {
+  const when = at.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
+  const rows: [string, string | null | undefined][] = [
+    ['Name', e.name],
+    ['Email', e.email],
+    ['Phone', e.phone],
+    ['City', e.city],
+    ['Looking for', label(e.interest)],
+    ['Received', `${when} IST`],
+  ];
+  const shown = rows.filter((r): r is [string, string] => !!r[1]);
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+  const text = [
+    `Hi ${e.name},`,
+    '',
+    `Thank you for contacting ${brandName}. We have received your enquiry and our team will call or email you within one working day.`,
+    '',
+    'Your details:',
+    ...shown.map(([k, v]) => `${k}: ${v}`),
+    ...(e.message ? ['', 'Your message:', e.message] : []),
+    '',
+    `— ${brandName} (${site})`,
+  ].join('\n');
+  const html = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#1f2937;line-height:1.6;max-width:560px">
+<p>Hi ${esc(e.name)},</p>
+<p>Thank you for contacting <b>${esc(brandName)}</b>. We have received your enquiry and our team will call or email you within one working day.</p>
+<table style="border-collapse:collapse;margin:12px 0">
+${shown.map(([k, v]) => `<tr><td style="padding:4px 14px 4px 0;color:#6b7280">${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join('\n')}
+</table>
+${e.message ? `<p style="color:#6b7280;margin-bottom:4px">Your message</p><p style="white-space:pre-line;margin-top:0">${esc(e.message)}</p>` : ''}
+<p>— ${esc(brandName)}<br><a href="https://${esc(site)}" style="color:#0e9f6e">${esc(site)}</a></p>
+</div>`;
+  return { subject: `We received your enquiry · ${brandName}`, text, html };
 }

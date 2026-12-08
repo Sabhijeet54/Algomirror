@@ -1,0 +1,33 @@
+---
+import Icon from './Icon.astro';
+import { plans, site } from '../data/site';
+---
+<div class="plans" id="plans">
+  {
+    plans.map((p) => (
+      <article class:list={['plan', { 'plan--pop': p.popular }]} aria-label={`${p.name} plan`}>
+        {p.popular && <span class="plan__badge">Popular</span>}
+        <h3 class="plan__name">{p.name}</h3>
+        <p class="plan__price">
+          <span>₹</span>
+          {p.price}
+        </p>
+        <p class="plan__per">{p.per}</p>
+        <ul class="plan__list">
+          {p.features.map((f) => (
+            <li>
+              <Icon name="check" />
+              {f}
+            </li>
+          ))}
+        </ul>
+        <a href={site.signup} class:list={['btn', 'btn--block', { 'btn--lg': p.popular }]} data-magnetic>
+          Buy now <Icon name="arrow" />
+        </a>
+      </article>
+    ))
+  }
+</div>
+<p class="plans__note">
+  Not sure which plan fits you? <a href="/contact/?interest=STRATEGY_SUBSCRIPTION">Talk to us</a> and we will help you choose.
+</p>

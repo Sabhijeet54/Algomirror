@@ -1,0 +1,91 @@
+---
+/**
+ * Decorative market chart behind the hero: faint candles, a rising line that draws itself, a glowing point that
+ * runs along it, and order chips that pop up on the line. Illustration only, not market data.
+ */
+const W = 1440;
+const H = 420;
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+// A rising random walk.
+const N = 60;
+const pts: [number, number][] = [];
+let v = 0.25;
+for (let i = 0; i < N; i++) {
+  v += (rnd() - 0.42) * 0.09;
+  v = Math.min(0.92, Math.max(0.08, v + 0.008));
+  pts.push([(i / (N - 1)) * W, H - v * (H - 40) - 20]);
+}
+const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+const area = `${line} L${W} ${H} L0 ${H} Z`;
+
+// Candles around the line.
+const candles = pts.slice(1).map(([x, y], i) => {
+  const prev = pts[i]![1];
+  const up = y < prev;
+  const top = Math.min(y, prev) - 6 - rnd() * 14;
+  const bot = Math.max(y, prev) + 6 + rnd() * 14;
+  return { x: x - 5, y: Math.min(y, prev), h: Math.max(4, Math.abs(y - prev)), top, bot, up };
+});
+
+// Chips sit on the line.
+const at = (f: number) => pts[Math.round(f * (N - 1))]!;
+// Chips pop as the running point passes their x position.
+const chips = [
+  { f: 0.07, cls: '', label: 'Entry placed', sub: 'by rule' },
+  { f: 0.27, cls: 'chip--sl', label: 'Stop loss set', sub: 'auto' },
+  { f: 0.47, cls: 'chip--tg', label: 'Target hit', sub: 'exit placed' },
+].map((c) => {
+  const [x] = at(c.f);
+  // All chips sit in one row in the empty band at the bottom of the hero, never over text, buttons or the form.
+  return { ...c, left: (x / W) * 100, top: 96 };
+});
+---
+<div class="hero__chart" aria-hidden="true" data-hero-chart>
+  <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="hc-area" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stop-color="#34d399" stop-opacity=".22"></stop>
+        <stop offset="1" stop-color="#34d399" stop-opacity="0"></stop>
+      </linearGradient>
+      <linearGradient id="hc-line" x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0" stop-color="#9aa7b4" stop-opacity=".3"></stop>
+        <stop offset=".5" stop-color="#e6eaee"></stop>
+        <stop offset="1" stop-color="#34d399"></stop>
+      </linearGradient>
+      <filter id="hc-glow" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="6"></feGaussianBlur>
+      </filter>
+    </defs>
+    <g class="hc-candles" opacity=".22">
+      {
+        candles.map((c) => (
+          <g class="hc-candle">
+            <line x1={c.x + 5} x2={c.x + 5} y1={c.top} y2={c.bot} stroke={c.up ? '#34d399' : '#f87171'} stroke-width="1.5" vector-effect="non-scaling-stroke" />
+            <rect x={c.x} y={c.y} width="10" height={c.h} rx="1.5" fill={c.up ? '#34d399' : '#f87171'} />
+          </g>
+        ))
+      }
+    </g>
+    <path class="hc-area" d={area} fill="url(#hc-area)"></path>
+    <path class="hc-glowline" d={line} fill="none" stroke="#34d399" stroke-width="8" opacity=".25" filter="url(#hc-glow)" vector-effect="non-scaling-stroke"></path>
+    <path class="hc-line" d={line} fill="none" stroke="url(#hc-line)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
+  </svg>
+  <span class="hc-dot"></span>
+  {
+    chips.map((c) => (
+      <span class:list={['chip', c.cls]} style={`left:${c.left}%;top:${c.top}%`} data-chip>
+        <i />
+        {c.label} <small>{c.sub}</small>
+      </span>
+    ))
+  }
+  <script type="application/json" data-points set:html={JSON.stringify(pts.map(([x, y]) => [+(x / W).toFixed(4), +(y / H).toFixed(4)]))} />
+</div>
+
+<style>
+  .hero__chart { position: absolute; }
+  .chip { transform: translate(-50%, calc(-100% - 18px)); }
+  .hc-dot { position: absolute; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 6px rgba(52, 211, 153, 0.25), 0 0 24px 6px rgba(52, 211, 153, 0.6); opacity: 0; }
+</style>

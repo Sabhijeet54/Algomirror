@@ -216,6 +216,9 @@ model User {
   licenceDays       Int?
   licenceAssignedAt DateTime?
   licenceExpiresAt  DateTime?
+  /// Which brand / website the account belongs to ("sanchay", "silverline"): picks the mailbox and app address
+  /// used for its emails and redirects. Set from the domain the account was created on.
+  brand           String     @default("sanchay")
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
@@ -719,6 +722,8 @@ enum EnquiryStatus {
 model Enquiry {
   id        String        @id @default(cuid())
   kind      EnquiryKind
+  /// Website the form was sent from ("sanchay", "silverline").
+  brand     String        @default("sanchay")
   status    EnquiryStatus @default(NEW)
   name      String
   email     String

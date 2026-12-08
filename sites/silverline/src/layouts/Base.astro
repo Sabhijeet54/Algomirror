@@ -1,0 +1,195 @@
+---
+import Icon from '../components/Icon.astro';
+import Logo from '../components/Logo.astro';
+import { company, site } from '../data/site';
+import '../styles/tokens.css';
+import '../styles/base.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Nav item that is current (href). */
+  current?: string;
+  noindex?: boolean;
+}
+const { title, description = site.description, current, noindex = false } = Astro.props;
+const fullTitle = title ? `${title} | ${site.name}` : `${site.name} | Fully automated trading on your own account`;
+const canonical = new URL(Astro.url.pathname, site.url).href;
+const ogImage = new URL('/og.png', site.url).href;
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: site.name,
+  url: site.url,
+  logo: new URL('/brand/logo.png', site.url).href,
+  description: site.description,
+  email: site.email,
+  contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: site.email, areaServed: 'IN' },
+};
+const year = new Date().getFullYear();
+const risk = [
+  'Investment and trading in the securities market is subject to market risk. Read all related documents carefully before investing.',
+  'Silverline Solution provides trading software only. We do not give investment advice or promise returns.',
+  'Your funds stay in your own broker account at all times.',
+];
+---
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" content="#0b1726" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.png" type="image/png" sizes="64x64" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" href="/fonts/jakarta.woff2" as="font" type="font/woff2" crossorigin />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <script is:inline>
+      document.documentElement.classList.add('js');
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion');
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="progress" data-progress aria-hidden="true"></div>
+
+    <div class="strip">
+      <div class="wrap strip__in">
+        <div class="strip__l">
+          <a href={`tel:${company.phoneHref}`}><Icon name="phone" />{company.phone}</a>
+          <a href={`mailto:${company.email}`} class="strip__hide"><Icon name="mail" />{company.email}</a>
+        </div>
+        <div class="strip__r strip__hide">
+          <span>{company.hours}</span>
+        </div>
+      </div>
+    </div>
+
+    <header class="top" data-top>
+      <div class="wrap top__in">
+        <a href="/" class="top__home" aria-label={`${site.name} home`}>
+          <Logo />
+        </a>
+        <nav class="top__nav" aria-label="Main">
+          <ul>
+            {
+              site.nav.map((n) => (
+                <li>
+                  <a href={n.href} class="navlink" aria-current={current === n.href ? 'page' : undefined}>
+                    {n.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+        <div class="top__act">
+          <a href={site.login} class="btn btn--ghost btn--sm">Log in</a>
+          <a href={site.signup} class="btn btn--sm">Get started</a>
+          <button class="top__menu" type="button" aria-expanded="false" aria-controls="mnav" data-menu>
+            <span class="sr-only">Menu</span>
+            <span class="top__bars" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+      <nav class="mnav" id="mnav" aria-label="Mobile" hidden>
+        <ul>
+          {
+            site.nav.map((n) => (
+              <li>
+                <a href={n.href} aria-current={current === n.href ? 'page' : undefined}>
+                  {n.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <div class="mnav__act">
+          <a href={site.login} class="btn btn--ghost">Log in</a>
+          <a href={site.signup} class="btn">Get started</a>
+        </div>
+      </nav>
+    </header>
+
+    <div class="ticker" role="note" aria-label="Risk notice">
+      <div class="ticker__track">
+        {[...risk, ...risk].map((t, i) => <span aria-hidden={i >= risk.length ? 'true' : undefined}>{t}</span>)}
+      </div>
+    </div>
+
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot__grid">
+        <div class="foot__brand">
+          <Logo light />
+          <p>Fully automated trading on your own broker account, with real people to help you at every step.</p>
+        </div>
+        <nav aria-label="Company">
+          <h2>Explore</h2>
+          <ul>
+            <li><a href="/#platform">Platform</a></li>
+            <li><a href="/#how">How it works</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/contact/">Contact</a></li>
+            <li><a href={site.login}>Log in</a></li>
+            <li><a href={site.signup}>Create account</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="Legal">
+          <h2>Legal</h2>
+          <ul>
+            {
+              site.legal.map((l) => (
+                <li>
+                  <a href={l.href}>{l.label}</a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+        <div>
+          <h2>Contact</h2>
+          <ul class="foot__contact">
+            <li><Icon name="phone" /><a href={`tel:${company.phoneHref}`}>{company.phone}</a></li>
+            <li><Icon name="mail" /><a href={`mailto:${company.email}`}>{company.email}</a></li>
+            <li><Icon name="pin" /><span>{company.address}</span></li>
+            <li><Icon name="clock" /><span>{company.hours}</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="wrap">
+        <div class="foot__base">
+          <p class="foot__risk">
+            {site.name} provides trading software only. We are not a stock broker, investment adviser or research analyst, and we do
+            not manage money or promise returns. Trading in securities and derivatives involves risk of loss.
+            <a href="/disclaimer/">Read the risk disclaimer</a>.
+          </p>
+          <p>© {year} {company.legalName} · {company.gst}</p>
+        </div>
+      </div>
+      <div class="foot__word" aria-hidden="true">Silverline</div>
+    </footer>
+
+    <script>
+      import '../scripts/site';
+    </script>
+  </body>
+</html>

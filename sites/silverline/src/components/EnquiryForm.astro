@@ -1,0 +1,51 @@
+---
+/** Full enquiry form for the contact page. */
+import Icon from './Icon.astro';
+import { clientInterests, site } from '../data/site';
+---
+<form class="form" data-enquiry data-api={site.enquiryApi} novalidate>
+  <div class="form__grid">
+    <label class="fld">
+      <span class="fld__l">Full name</span>
+      <input name="name" autocomplete="name" required minlength="2" maxlength="80" />
+    </label>
+    <label class="fld">
+      <span class="fld__l">Phone / WhatsApp</span>
+      <input name="phone" type="tel" autocomplete="tel" inputmode="tel" required placeholder="+91 98765 43210" maxlength="24" />
+    </label>
+    <label class="fld">
+      <span class="fld__l">Email</span>
+      <input name="email" type="email" autocomplete="email" required maxlength="120" />
+    </label>
+    <label class="fld">
+      <span class="fld__l">City <em>(optional)</em></span>
+      <input name="city" autocomplete="address-level2" maxlength="80" />
+    </label>
+    <label class="fld fld--wide">
+      <span class="fld__l">What are you looking for?</span>
+      <select name="interest" required>
+        <option value="">Choose one</option>
+        {clientInterests.map((i) => <option value={i.id}>{i.label}</option>)}
+      </select>
+    </label>
+    <label class="fld fld--wide">
+      <span class="fld__l">Message <em>(optional)</em></span>
+      <textarea name="message" rows="4" maxlength="2000" placeholder="Tell us a little about how you trade today"></textarea>
+    </label>
+  </div>
+  <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off" /></label></div>
+  <div class="form__end">
+    <p class="form-note">We reply within one working day. By sending this you agree to our <a href="/privacy-policy/">privacy policy</a>.</p>
+    <button class="btn btn--lg" type="submit" data-submit data-magnetic>Send enquiry <Icon name="arrow" /></button>
+  </div>
+  <p class="form-status" role="status" aria-live="polite" data-status></p>
+</form>
+<div class="sent" data-sent hidden tabindex="-1">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+  <h2>Thank you, we have it.</h2>
+  <p>Our team will call or email you within one working day.</p>
+  <p class="sent__links">
+    <a href="/" class="lnk">Back to home</a>
+    <a href={site.signup} class="lnk">Create your account</a>
+  </p>
+</div>

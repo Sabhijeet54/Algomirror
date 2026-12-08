@@ -37,9 +37,10 @@ jobs:
       DOMAIN: trade.sanchaytechnologies.com
       # More domains for the same app (A record → this VM), comma separated. cryptocraft.co.in is kept so its old
       # links and webhook URLs work again if that domain is renewed.
-      EXTRA_DOMAINS: cryptocraft.co.in
+      # trade.silverlinesolution.in = the second brand (Silverline Solution): same app, its users get Silverline mail.
+      EXTRA_DOMAINS: cryptocraft.co.in,trade.silverlinesolution.in
       # Public websites whose enquiry form posts to this API (CORS), comma separated.
-      SITE_ORIGINS: https://sanchaytechnologies.com,https://www.sanchaytechnologies.com
+      SITE_ORIGINS: https://sanchaytechnologies.com,https://www.sanchaytechnologies.com,https://silverlinesolution.in,https://www.silverlinesolution.in
     steps:
       - uses: actions/checkout@v4
       - name: SSH key
@@ -60,6 +61,11 @@ jobs:
           SMTP_USER: info@sanchaytechnologies.com
           MAIL_FROM: Sanchay Technologies <info@sanchaytechnologies.com>
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          # Silverline Solution mailbox (Hostinger). Add the SILVERLINE_SMTP_PASSWORD secret; until then Silverline mail
+          # goes out through the main mailbox under the Silverline name.
+          SILVERLINE_SMTP_USER: info@silverlinesolution.in
+          SILVERLINE_ENQUIRY_NOTIFY_EMAIL: info@silverlinesolution.in
+          SILVERLINE_SMTP_PASSWORD: ${{ secrets.SILVERLINE_SMTP_PASSWORD }}
         run: bash deploy/oracle/deploy.sh "$TARGET" ~/.ssh/oracle.key "$DOMAIN" "$EXTRA_DOMAINS" "$SITE_ORIGINS"
       - name: Health check
         run: |

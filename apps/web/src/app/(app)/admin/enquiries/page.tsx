@@ -133,7 +133,7 @@ export default function AdminEnquiriesPage() {
     <>
       <PageHeader
         title="Website enquiries"
-        description="Forms sent from sanchaytechnologies.com. Client enquiries and partner requests are kept apart."
+        description="Forms sent from the company websites (Sanchay Technologies, Silverline Solution). Client enquiries and partner requests are kept apart."
         actions={
           <Button variant="outline" size="sm" onClick={exportCsv} disabled={exporting || !q.data?.total}>
             <Download /> {exporting ? 'Exporting…' : 'Download CSV'}
@@ -214,7 +214,14 @@ export default function AdminEnquiriesPage() {
               q.data.items.map((e) => (
                 <TableRow key={e.id} className="cursor-pointer align-top" onClick={() => setOpen(e)}>
                   <TableCell className="whitespace-nowrap text-muted-foreground">{formatDateTime(e.createdAt)}</TableCell>
-                  <TableCell className="font-medium">{e.name}</TableCell>
+                  <TableCell className="font-medium">
+                    {e.name}
+                    {e.brand === 'silverline' && (
+                      <Badge variant="outline" className="ml-2 align-middle text-[10px]">
+                        Silverline
+                      </Badge>
+                    )}
+                  </TableCell>
                   <TableCell className="text-sm">
                     <div>{e.email}</div>
                     <div className="font-mono text-xs text-muted-foreground">{e.phone}</div>

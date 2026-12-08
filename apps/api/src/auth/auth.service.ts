@@ -1,3 +1,4 @@
+import { BrandKey, DEFAULT_BRAND } from '../common/brand';
 import {
   BadRequestException,
   ConflictException,
@@ -84,7 +85,7 @@ export class AuthService implements OnApplicationBootstrap {
     }
   }
 
-  async register(dto: RegisterDto, client: ClientInfo): Promise<AuthResult> {
+  async register(dto: RegisterDto, client: ClientInfo, brand: BrandKey = DEFAULT_BRAND): Promise<AuthResult> {
     const existing = await this.prisma.user.findUnique({ where: { email: dto.email }, select: { id: true } });
     if (existing) throw new ConflictException('An account with this email already exists');
 
@@ -100,6 +101,7 @@ export class AuthService implements OnApplicationBootstrap {
           mobile: dto.mobile ?? null,
           role: 'FOLLOWER',
           demo: true, // self sign-ups start in demo (paper only) until the master gives a licence
+          brand, // the domain they signed up on: their emails come from that brand
         },
       });
       await tx.emailVerificationToken.create({
@@ -116,7 +118,7 @@ export class AuthService implements OnApplicationBootstrap {
       return created;
     });
 
-    await this.mail.sendEmailVerification(user.email, user.name, verificationToken).catch((err: Error) => {
+    await this.mail.sendEmailVerification(user.email, user.name, verificationToken, user.brand).catch((err: Error) => {
       this.logger.error(`Could not send verification email: ${err.message}`);
     });
 
@@ -219,7 +221,7 @@ export class AuthService implements OnApplicationBootstrap {
     await this.prisma.emailVerificationToken.create({
       data: { userId: user.id, tokenHash: sha256(token), expiresAt: new Date(Date.now() + VERIFICATION_TTL_MS) },
     });
-    await this.mail.sendEmailVerification(user.email, user.name, token).catch((err: Error) => {
+    await this.mail.sendEmailVerification(user.email, user.name, token, user.brand).catch((err: Error) => {
       this.logger.error(`Could not send verification email: ${err.message}`);
     });
   }

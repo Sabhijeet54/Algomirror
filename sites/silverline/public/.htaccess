@@ -1,0 +1,25 @@
+# Silverline Solution (Hostinger / LiteSpeed)
+Options -Indexes
+ErrorDocument 404 /404.html
+
+RewriteEngine On
+# HTTPS and the bare domain
+RewriteCond %{HTTPS} off [OR]
+RewriteCond %{HTTP_HOST} ^www\. [NC]
+RewriteRule ^ https://silverlinesolution.in%{REQUEST_URI} [L,R=301]
+# Short links to the trading app
+RewriteRule ^(login|signin)/?$ https://trade.silverlinesolution.in/login [L,R=302]
+RewriteRule ^(signup|register|get-started)/?$ https://trade.silverlinesolution.in/register [L,R=302]
+RewriteRule ^trade/?$ https://trade.silverlinesolution.in/ [L,R=302]
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  <FilesMatch "\.(woff2|svg|png|jpg|webp|css|js)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

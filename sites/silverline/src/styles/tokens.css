@@ -1,0 +1,40 @@
+@font-face {
+  font-family: 'Jakarta';
+  src: url('/fonts/jakarta.woff2') format('woff2');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Silverline: deep navy, emerald, silver. */
+  --navy: #0b1726;
+  --navy-2: #102238;
+  --navy-3: #18304d;
+  --ink: #0f1b2a;
+  --muted: #4b5b6c;
+  --bg: #f5f7f9;
+  --paper: #ffffff;
+  --silver: #e6eaee;
+  --silver-2: #f0f3f6;
+  --silver-ink: #6b7a89;
+  --line: rgba(15, 27, 42, 0.1);
+  --green: #0e9f6e;
+  --green-d: #0b8a5f;
+  --green-2: #34d399;
+  --green-soft: #e3f6ee;
+  --red: #dc4c4c;
+  --red-soft: #fdecec;
+  --amber: #f59e0b;
+  --orange: #ea580c;
+
+  --font: 'Jakarta', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
+  --r-sm: 10px;
+  --r: 16px;
+  --r-lg: 24px;
+  --shadow: 0 1px 2px rgba(15, 27, 42, 0.04), 0 8px 24px rgba(15, 27, 42, 0.06);
+  --shadow-lg: 0 2px 4px rgba(15, 27, 42, 0.04), 0 24px 60px rgba(15, 27, 42, 0.12);
+  --wrap: 1200px;
+  --gut: clamp(16px, 4vw, 32px);
+}

@@ -1,0 +1,31 @@
+---
+import Base from '../layouts/Base.astro';
+import EnquiryForm from '../components/EnquiryForm.astro';
+import Icon from '../components/Icon.astro';
+import { company } from '../data/site';
+---
+<Base title="Contact" description="Talk to Silverline Solution: book a free demo, ask about plans or get help with your account." current="/contact/">
+  <section class="phead" aria-labelledby="ph">
+    <div class="hero__grid" aria-hidden="true"></div>
+    <div class="wrap">
+      <span class="eyebrow">Contact</span>
+      <h1 id="ph">Let’s talk</h1>
+      <p>Book a free demo, ask about a plan, or get help with your setup. A real person replies within one working day.</p>
+    </div>
+  </section>
+  <section class="sec" style="padding-top:0">
+    <div class="wrap contact">
+      <div class="contact__info" data-reveal data-stagger>
+        <a class="info" href={`tel:${company.phoneHref}`}><Icon name="phone" /><div><b>Call us</b><span>{company.phone}</span></div></a>
+        <a class="info" href={`https://wa.me/${company.whatsapp}`} target="_blank" rel="noopener"><Icon name="whatsapp" /><div><b>WhatsApp</b><span>Message us any time</span></div></a>
+        <a class="info" href={`mailto:${company.email}`}><Icon name="mail" /><div><b>Email</b><span>{company.email}</span></div></a>
+        <div class="info"><Icon name="pin" /><div><b>Office</b><span>{company.address}</span></div></div>
+        <div class="info"><Icon name="clock" /><div><b>Hours</b><span>{company.hours}</span></div></div>
+      </div>
+      <div class="contact__form" data-reveal>
+        <h2>Send us a message</h2>
+        <EnquiryForm />
+      </div>
+    </div>
+  </section>
+</Base>

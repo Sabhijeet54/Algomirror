@@ -1,3 +1,4 @@
+import { brandInfo } from '../common/brand';
 import { BadRequestException, Body, ForbiddenException, Controller, Get, HttpCode, HttpStatus, Inject, Module, NotFoundException, Param, Post, Put, Query, Req, Res } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { IsBoolean, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
@@ -278,11 +279,17 @@ export class BrokersController {
   /** Runs a broker callback and always redirects the browser back to the web app with a result. */
   private async handleCallback(broker: BrokerName, state: string | undefined, res: Response, work: (userId: string) => Promise<unknown>) {
     const slug = SLUG_OF[broker] ?? 'angel-one';
-    const back = new URL('/dashboard', this.config.WEB_ORIGIN);
+    let back = new URL('/dashboard', this.config.WEB_ORIGIN);
     back.searchParams.set('broker', slug);
     let userId: string | undefined;
     try {
       userId = await this.sessions.consumeState(state, broker);
+      // The broker always calls back on the main domain; send the user back to the app of their own brand.
+      const owner = await this.prisma.user.findUnique({ where: { id: userId }, select: { brand: true } });
+      if (owner) {
+        back = new URL('/dashboard', brandInfo(owner.brand, this.config).appOrigin);
+        back.searchParams.set('broker', slug);
+      }
       await work(userId);
       back.searchParams.set('result', 'connected');
     } catch (err) {

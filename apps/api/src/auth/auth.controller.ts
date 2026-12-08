@@ -2,6 +2,7 @@ import { Body, Controller, ForbiddenException, Get, HttpCode, HttpStatus, Inject
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import type { AuthResponse, AuthUser } from '@ctp/types';
+import { brandOf } from '../common/brand';
 import { clientInfo } from '../common/client-info';
 import { CurrentUser, Public, RequestUser, Roles } from '../common/decorators/auth.decorators';
 import { toAuthUser } from '../common/mappers';
@@ -28,7 +29,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AuthResponse | { user: AuthUser; verificationRequired: true }> {
-    const result = await this.auth.register(dto, clientInfo(req));
+    const result = await this.auth.register(dto, clientInfo(req), brandOf(req));
     if (!result.tokens) return { user: toAuthUser(result.user), verificationRequired: true };
     setAuthCookies(res, this.config, result.tokens);
     return { user: toAuthUser(result.user), accessTokenExpiresAt: result.tokens.accessTokenExpiresAt };

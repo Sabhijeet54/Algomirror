@@ -1,5 +1,5 @@
 /** Website enquiry form: validation, client vs partner answers, bot trap. */
-import { EnquiryError, enquiryMail, parseEnquiry } from '../../src/enquiries/enquiry';
+import { EnquiryError, enquiryMail, enquiryReceipt, parseEnquiry } from '../../src/enquiries/enquiry';
 
 const base = { name: 'Ravi Kumar', email: 'Ravi@Example.com', phone: '+91 98765 43210' };
 
@@ -57,5 +57,18 @@ describe('enquiryMail', () => {
     expect(m.text).toContain('Message:\nNeed an app');
     expect(m.text).toContain('https://trade.example.com/admin/enquiries');
     expect(m.text).not.toContain('City:');
+  });
+});
+
+describe('enquiryReceipt', () => {
+  it('reads as the visitor confirmation, with their details and no admin link', () => {
+    const e = parseEnquiry({ ...base, kind: 'client', interest: 'demo', message: 'Call after 6' })!;
+    const m = enquiryReceipt(e, new Date('2026-12-08T06:30:00Z'), 'Silverline Solution', 'silverlinesolution.in');
+    expect(m.subject).toBe('We received your enquiry · Silverline Solution');
+    expect(m.text).toContain('Hi Ravi Kumar');
+    expect(m.text).toContain('Looking for: Free demo');
+    expect(m.text).toContain('Call after 6');
+    expect(m.text).not.toContain('admin');
+    expect(m.html).toContain('silverlinesolution.in');
   });
 });

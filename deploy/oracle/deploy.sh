@@ -25,6 +25,12 @@ if [ -n "${SMTP_PASSWORD:-}" ]; then
   printf 'SMTP_HOST=%s\nSMTP_PORT=%s\nSMTP_USER=%s\nSMTP_PASSWORD=%s\nMAIL_FROM="%s"\nENQUIRY_NOTIFY_EMAIL=%s\n' \
     "${SMTP_HOST:?}" "${SMTP_PORT:-465}" "${SMTP_USER:?}" "$SMTP_PASSWORD" "${MAIL_FROM:?}" "${ENQUIRY_NOTIFY_EMAIL:-}" |
     "${SSH[@]}" "$TARGET" 'umask 077; cat > ctp-mail.env'
+  # Second brand (Silverline): its own mailbox, when its password secret is set.
+  if [ -n "${SILVERLINE_SMTP_PASSWORD:-}" ]; then
+    printf 'SILVERLINE_SMTP_USER=%s\nSILVERLINE_SMTP_PASSWORD=%s\nSILVERLINE_ENQUIRY_NOTIFY_EMAIL=%s\n' \
+      "${SILVERLINE_SMTP_USER:-info@silverlinesolution.in}" "$SILVERLINE_SMTP_PASSWORD" "${SILVERLINE_ENQUIRY_NOTIFY_EMAIL:-info@silverlinesolution.in}" |
+      "${SSH[@]}" "$TARGET" 'umask 077; cat >> ctp-mail.env'
+  fi
 fi
 
 echo "→ Setting up / updating on the VM (the first build takes several minutes)"

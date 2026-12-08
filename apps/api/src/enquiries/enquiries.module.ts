@@ -6,13 +6,15 @@ import type { Request } from 'express';
 import type { Enquiry, PrismaClient } from '@ctp/database';
 import { Prisma } from '@ctp/database';
 import type { EnquiryView, Paginated } from '@ctp/types';
+import { brandOf } from '../common/brand';
 import { clientInfo } from '../common/client-info';
 import { AdminOnly, Public, Roles } from '../common/decorators/auth.decorators';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import { PRISMA } from '../common/prisma/prisma.service';
 import { API_CONFIG, type ApiConfig } from '../config/config.module';
 import { MailService } from '../notifications/mail.service';
-import { EnquiryError, enquiryMail, parseEnquiry } from './enquiry';
+import { EnquiryError, enquiryMail,
+  enquiryReceipt, parseEnquiry } from './enquiry';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
@@ -45,6 +47,7 @@ const toView = (e: Enquiry): EnquiryView => ({
   note: e.note,
   page: e.page,
   ip: e.ip,
+  brand: e.brand,
   createdAt: e.createdAt.toISOString(),
   updatedAt: e.updatedAt.toISOString(),
 });
@@ -69,15 +72,23 @@ export class EnquiriesService {
     }
     if (!input) return { ok: true }; // bot (honeypot filled): pretend it worked
     const { ip, userAgent } = clientInfo(req);
+    const brand = brandOf(req);
     const saved = await this.prisma.enquiry.create({
-      data: { ...input, details: input.details ?? Prisma.JsonNull, ip, userAgent: userAgent?.slice(0, 300) ?? null },
+      data: { ...input, brand, details: input.details ?? Prisma.JsonNull, ip, userAgent: userAgent?.slice(0, 300) ?? null },
     });
     this.logger.log(`New ${input.kind.toLowerCase()} enquiry (${input.interest}) from ${input.name}`);
     // Email the owner in the background: a mail problem never fails the visitor's form.
-    const to = this.config.ENQUIRY_NOTIFY_EMAIL;
+    const site = this.mail.brand(brand);
+    const to = brand === 'silverline' ? this.config.SILVERLINE_ENQUIRY_NOTIFY_EMAIL : this.config.ENQUIRY_NOTIFY_EMAIL;
     if (to) {
-      const link = `${this.config.WEB_ORIGIN.replace(/\/$/, '')}/admin/enquiries`;
-      void this.mail.send({ to, replyTo: input.email, ...enquiryMail(input, saved.createdAt, link) }).catch((err: Error) => this.logger.warn(`Enquiry email failed: ${err.message}`));
+      const link = `${site.appOrigin}/admin/enquiries`;
+      // Silverline: one mail from its own mailbox to the team, with the visitor in CC as their confirmation
+      // (no admin link in it, since the visitor reads it too). Reply-all from the team reaches the visitor.
+      const message =
+        brand === 'silverline'
+          ? { to, cc: input.email, ...enquiryReceipt(input, saved.createdAt, site.name, site.site) }
+          : { to, replyTo: input.email, ...enquiryMail(input, saved.createdAt, link, site.site) };
+      void this.mail.send(message, brand).catch((err: Error) => this.logger.warn(`Enquiry email failed: ${err.message}`));
     }
     return { ok: true };
   }

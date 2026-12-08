@@ -1,0 +1,25 @@
+---
+/** Short enquiry form for the hero card: books a free demo / call back. */
+import Icon from './Icon.astro';
+import { site } from '../data/site';
+---
+<form class="qf" data-enquiry data-api={site.enquiryApi} novalidate>
+  <input type="hidden" name="interest" value="DEMO" />
+  <label class="sr-only" for="qf-name">Full name</label>
+  <input id="qf-name" name="name" autocomplete="name" placeholder="Full name" required minlength="2" maxlength="80" />
+  <label class="sr-only" for="qf-phone">Mobile number</label>
+  <input id="qf-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Mobile number" required maxlength="24" />
+  <label class="sr-only" for="qf-email">Email address</label>
+  <input id="qf-email" name="email" type="email" autocomplete="email" placeholder="Email address" required maxlength="120" />
+  <label class="sr-only" for="qf-msg">Message</label>
+  <textarea id="qf-msg" name="message" rows="2" maxlength="2000" placeholder="Tell us how you trade today (optional)"></textarea>
+  <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off" /></label></div>
+  <button class="btn btn--block btn--lg" type="submit" data-submit>Book a free demo <Icon name="arrow" /></button>
+  <p class="form-status" role="status" aria-live="polite" data-status></p>
+  <p class="form-note">We call back within one working day. By sending this you agree to our <a href="/privacy-policy/">privacy policy</a>.</p>
+</form>
+<div class="sent" data-sent hidden tabindex="-1">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+  <h3>Thank you, we have it.</h3>
+  <p>Our team will call you within one working day.</p>
+</div>

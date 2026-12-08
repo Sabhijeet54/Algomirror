@@ -105,6 +105,11 @@ export const apiEnvSchema = baseSchema
     /** Gets an email for every new website enquiry (e.g. info@sanchaytechnologies.com). */
     ENQUIRY_NOTIFY_EMAIL: optionalString,
     MAIL_FROM: z.string().default('Copy Trading Platform <no-reply@example.com>'),
+    /** Silverline Solution (second brand, trade.silverlinesolution.in): its own Hostinger mailbox. Without the
+     *  password, Silverline mails go out through the main mailbox under the Silverline name. */
+    SILVERLINE_SMTP_USER: z.string().default('info@silverlinesolution.in'),
+    SILVERLINE_SMTP_PASSWORD: optionalString,
+    SILVERLINE_ENQUIRY_NOTIFY_EMAIL: z.string().default('info@silverlinesolution.in'),
     /** How often master broker order books are polled for trades placed outside the platform. 0 disables polling. */
     COPY_POLL_INTERVAL_MS: intFromString(5000, 0),
 

@@ -1,0 +1,32 @@
+---
+import Legal from '../layouts/Legal.astro';
+import { company } from '../data/site';
+---
+<Legal title="Refund policy" description="Fees paid to Silverline Solution are non-refundable once a plan is activated." updated="8 December 2026">
+  <div class="callout">
+    <p><b>All fees are non-refundable once a plan is activated.</b></p>
+    <p>After your plan has been switched on for your account, no refund is available, in full or in part.</p>
+  </div>
+
+  <h2>What "activated" means</h2>
+  <p>The moment your plan is switched on for your account and your setup has started.</p>
+
+  <h2>Why there are no refunds</h2>
+  <p>
+    Activation uses server capacity, broker connections, setup time and support straight away, and trading results depend on the
+    market, not on the software. For the same reason, trading losses or profits are never a ground for a refund.
+  </p>
+
+  <h2>Before you pay</h2>
+  <p>Ask us for a free demo before you buy, so you know exactly what you are getting.</p>
+
+  <h2>Duplicate or wrong payments</h2>
+  <p>
+    If you were charged twice for the same thing, or paid before activation by mistake, email
+    <a href={`mailto:${company.email}`}>{company.email}</a> within 7 days with the payment details. We will check and return a
+    confirmed duplicate payment to the original payment method.
+  </p>
+
+  <h2>Cancellation</h2>
+  <p>You can choose not to renew at any time. Access continues until the end of the period already paid for.</p>
+</Legal>

@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, NotFoundException, Param, Patch, Post, Query, Req } from '@nestjs/common';
 import type { Request } from 'express';
+import { brandOf } from '../common/brand';
 import { clientInfo } from '../common/client-info';
 import { AdminOnly, CurrentUser, RequestUser, Roles } from '../common/decorators/auth.decorators';
 import { AdminService } from './admin.service';
@@ -90,7 +91,7 @@ export class AdminController {
 
   @Post('users')
   createUser(@CurrentUser() me: RequestUser, @Body() dto: CreateUserDto, @Req() req: Request) {
-    return this.admin.createUser(me, dto, clientInfo(req));
+    return this.admin.createUser(me, dto, clientInfo(req), brandOf(req));
   }
 
   @Patch('users/:id')

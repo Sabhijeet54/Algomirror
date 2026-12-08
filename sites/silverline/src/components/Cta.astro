@@ -1,0 +1,21 @@
+---
+import Icon from './Icon.astro';
+import { site } from '../data/site';
+---
+<section class="wrap" aria-labelledby="cta-h">
+  <div class="cta" data-reveal>
+    <svg class="cta__lines" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 260 C200 240 260 150 420 170 S700 90 820 110 1080 30 1200 20" fill="none" stroke="#34d399" stroke-width="2"></path>
+      <path d="M0 290 C180 270 300 210 460 220 S720 150 860 160 1100 90 1200 80" fill="none" stroke="#e6eaee" stroke-opacity=".5" stroke-width="1.5"></path>
+      <path d="M0 230 C220 220 280 110 440 130 S690 40 830 70 1060 0 1200 -10" fill="none" stroke="#9aa7b4" stroke-opacity=".4" stroke-width="1"></path>
+    </svg>
+    <div>
+      <h2 id="cta-h">Let the rules trade. You get your day back.</h2>
+      <p>Create your account in a few minutes, or talk to us first and we will walk you through it.</p>
+    </div>
+    <div class="cta__act">
+      <a href={site.signup} class="btn btn--lg" data-magnetic>Get started <Icon name="arrow" /></a>
+      <a href="/contact/?interest=DEMO" class="btn btn--light btn--lg">Book a demo</a>
+    </div>
+  </div>
+</section>

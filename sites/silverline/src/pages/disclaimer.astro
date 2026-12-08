@@ -1,0 +1,40 @@
+---
+import Legal from '../layouts/Legal.astro';
+import { company } from '../data/site';
+---
+<Legal title="Risk disclaimer" description="Silverline Solution is a software provider. Trading in securities and derivatives involves risk of loss." updated="8 December 2026">
+  <div class="callout">
+    <p><b>Trading in securities and derivatives involves a high risk of loss.</b></p>
+    <p>Only trade with money you can afford to lose.</p>
+  </div>
+
+  <h2>Software, not advice</h2>
+  <p>
+    Silverline Solution provides trading software. We are not a stock broker, investment adviser, research analyst or portfolio
+    manager, and nothing on this website or the platform is a recommendation to buy or sell any security.
+  </p>
+
+  <h2>Research indicators</h2>
+  <p>
+    The research indicators in your plan are rule sets that decide when the software places orders. Their past behaviour is not a
+    promise of future results. Any chart or illustration on this website is an example, not live market data.
+  </p>
+
+  <h2>Automation risk</h2>
+  <p>
+    Automated orders can be delayed, rejected, partly filled or filled at a different price because of market movement, broker or
+    exchange systems, internet links or settings. Keep watch on your positions and use the limits and stop controls provided.
+  </p>
+
+  <h2>Derivatives</h2>
+  <p>
+    Futures and options can lose value quickly, and losses can exceed what you expect. Studies by SEBI have found that most individual
+    traders in equity derivatives make net losses. Understand the product before you trade it.
+  </p>
+
+  <h2>Your responsibility</h2>
+  <p>You decide whether to use automation, how much to trade and when to stop. Profits and losses are yours.</p>
+
+  <h2>Questions</h2>
+  <p>Email <a href={`mailto:${company.email}`}>{company.email}</a>.</p>
+</Legal>

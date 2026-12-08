@@ -1,3 +1,4 @@
+import { BrandKey, DEFAULT_BRAND } from '../common/brand';
 import { BadRequestException, ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { Prisma, PrismaClient } from '@ctp/database';
 import type Redis from 'ioredis';
@@ -203,7 +204,7 @@ export class AdminService {
     }
   }
 
-  async createUser(admin: RequestUser, dto: CreateUserDto, client: ClientInfo): Promise<AdminUserDetail> {
+  async createUser(admin: RequestUser, dto: CreateUserDto, client: ClientInfo, brand: BrandKey = DEFAULT_BRAND): Promise<AdminUserDetail> {
     this.guardStaff(admin, dto.role);
     const exists = await this.prisma.user.findUnique({ where: { email: dto.email } });
     if (exists) throw new BadRequestException('A user with this email already exists');
@@ -217,12 +218,13 @@ export class AdminService {
         passwordHash: await hashPassword(dto.password),
         emailVerifiedAt: now, // created by an admin: no verification mail needed
         demo: dto.role === 'FOLLOWER' && !!dto.demo,
+        brand, // the domain the admin works on: the account's emails come from that brand
         ...(dto.licenceDays ? { licenceDays: dto.licenceDays, licenceAssignedAt: now, licenceExpiresAt: licenceExpiry(now, dto.licenceDays) } : {}),
       },
     });
     // Best effort: the account exists either way; a mail failure is only logged.
     void this.mail
-      .sendWelcome(user.email, user.name, dto.password, { staff: dto.role !== 'FOLLOWER', licenceDays: dto.licenceDays, demo: user.demo })
+      .sendWelcome(user.email, user.name, dto.password, { staff: dto.role !== 'FOLLOWER', licenceDays: dto.licenceDays, demo: user.demo, brand: user.brand })
       .catch((err: Error) => this.logger.error(`Could not send welcome email to user ${user.id}: ${err.message}`));
     await this.audit.log({ action: 'PROFILE_UPDATED', actorUserId: admin.id, targetType: 'User', targetId: user.id, metadata: { createdByAdmin: true, role: dto.role, licenceDays: dto.licenceDays ?? null, demo: dto.role === 'FOLLOWER' && !!dto.demo, ...(dto.licenceDays ? { expiresAt: user.licenceExpiresAt?.toISOString() } : {}) }, client });
     return this.getUser(user.id);

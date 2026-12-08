@@ -1,0 +1,49 @@
+---
+/**
+ * Silverline wordmark, first version. A rising silver line ending in a green point, then the name.
+ * To swap in a designed logo later, replace this component's markup (keep the same props).
+ */
+interface Props {
+  /** Light version for dark backgrounds. */
+  light?: boolean;
+  size?: 'sm' | 'md' | 'lg';
+}
+const { light = false, size = 'md' } = Astro.props;
+const id = `sl${Math.random().toString(36).slice(2, 7)}`;
+---
+<span class:list={['logo', `logo--${size}`, { 'logo--light': light }]}>
+  <svg class="logo__mark" viewBox="0 0 64 64" aria-hidden="true">
+    <defs>
+      <linearGradient id={`${id}g`} x1="0" x2="1" y1="1" y2="0">
+        <stop offset="0" stop-color="#9aa7b4"></stop>
+        <stop offset=".55" stop-color="#eef2f5"></stop>
+        <stop offset="1" stop-color="#34d399"></stop>
+      </linearGradient>
+    </defs>
+    <rect width="64" height="64" rx="16" fill="#0b1726"></rect>
+    <path class="logo__line" d="M12 44 L24 34 L32 39 L50 20" fill="none" stroke={`url(#${id}g)`} stroke-width="6" stroke-linecap="round" stroke-linejoin="round"></path>
+    <circle class="logo__dot" cx="50" cy="20" r="5" fill="#34d399"></circle>
+  </svg>
+  <span class="logo__text">
+    <span class="logo__name">Silver<b>line</b></span>
+    <span class="logo__sub">Solution</span>
+  </span>
+</span>
+
+<style>
+  .logo { display: inline-flex; align-items: center; gap: 0.6em; font-size: 18px; line-height: 1; color: var(--ink); }
+  .logo--sm { font-size: 15px; }
+  .logo--lg { font-size: 24px; }
+  .logo--light { color: #fff; }
+  .logo__mark { width: 2.2em; height: 2.2em; flex: none; }
+  .logo--light .logo__mark rect { fill: rgba(255, 255, 255, 0.08); stroke: rgba(255, 255, 255, 0.18); }
+  .logo__text { display: grid; gap: 0.28em; }
+  .logo__name { font-weight: 800; font-size: 1.22em; letter-spacing: -0.03em; }
+  .logo__name b { font-weight: 800; color: var(--green); }
+  .logo--light .logo__name b { color: var(--green-2); }
+  .logo__sub { font-size: 0.56em; font-weight: 700; letter-spacing: 0.42em; text-transform: uppercase; color: var(--silver-ink); }
+  .logo--light .logo__sub { color: #9aa7b4; }
+  .logo__line { stroke-dasharray: 60; stroke-dashoffset: 0; }
+  :global(.motion) a:hover .logo__line { animation: logo-draw 0.8s var(--ease) both; }
+  @keyframes logo-draw { from { stroke-dashoffset: 60; } }
+</style>

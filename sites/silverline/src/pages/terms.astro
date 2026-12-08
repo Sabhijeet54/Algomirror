@@ -1,0 +1,69 @@
+---
+import Legal from '../layouts/Legal.astro';
+import { company } from '../data/site';
+---
+<Legal title="Terms and conditions" description="The terms for using the Silverline Solution website and automated trading platform." updated="8 December 2026">
+  <p>
+    These terms apply to silverlinesolution.in and the trading platform at trade.silverlinesolution.in (together, "the service"),
+    provided by {company.legalName}. By using the service you agree to these terms.
+  </p>
+
+  <h2>1. What we provide</h2>
+  <p>
+    We provide software that connects to your broker account and places orders according to the research indicators, rules and limits
+    switched on for your plan. We are a technology provider. We do not give investment advice, recommend securities, manage portfolios
+    or hold client funds or securities.
+  </p>
+
+  <h2>2. Your account</h2>
+  <ul>
+    <li>You must be 18 or older and legally able to trade in India.</li>
+    <li>Give accurate details and keep your login, broker credentials and devices secure.</li>
+    <li>You are responsible for all activity under your account.</li>
+  </ul>
+
+  <h2>3. Trading decisions and risk</h2>
+  <ul>
+    <li>Every order placed through the service goes to your own broker account on your instruction, including automated rules you switch on.</li>
+    <li>You decide whether to use automation, the size you trade and your limits. You can pause or stop at any time.</li>
+    <li>Trading involves risk. Past results do not guarantee future results. You alone bear the profit or loss on your trades.</li>
+  </ul>
+
+  <h2>4. Plans and fees</h2>
+  <ul>
+    <li>Plan prices are as shown on the <a href="/pricing/">pricing page</a> at the time you buy, plus GST as applicable.</li>
+    <li>Every plan carries a maintenance charge of ₹1,500 per month for the duration of the plan.</li>
+    <li>Brokerage, exchange charges and taxes on trades are separate and are charged by your broker.</li>
+    <li>Fees are not refundable once a plan is activated; see the <a href="/refund-policy/">refund policy</a>.</li>
+  </ul>
+
+  <h2>5. Service availability</h2>
+  <p>
+    We work to keep the service running during market hours, but it depends on brokers, exchanges, internet links and third-party
+    systems. Orders may be delayed, rejected or partly filled. We are not liable for losses caused by such failures, by broker or
+    exchange outages, or by events outside our control.
+  </p>
+
+  <h2>6. Acceptable use</h2>
+  <p>
+    Do not misuse the service: no unauthorised access, reverse engineering, sharing or reselling your access, or use that breaks the law
+    or exchange and broker rules. We may suspend accounts that do.
+  </p>
+
+  <h2>7. Limitation of liability</h2>
+  <p>
+    To the extent the law allows, our total liability for any claim is limited to the fees you paid us in the three months before the
+    claim. We are not liable for trading losses, lost profits or indirect losses.
+  </p>
+
+  <h2>8. Termination</h2>
+  <p>You may stop using the service at any time. We may suspend or end access if these terms are broken or the law requires it.</p>
+
+  <h2>9. Governing law</h2>
+  <p>These terms are governed by the laws of India. Disputes are subject to the courts having jurisdiction over our registered office.</p>
+
+  <h2>10. Contact</h2>
+  <p>
+    {company.legalName}, {company.address}. Email <a href={`mailto:${company.email}`}>{company.email}</a>, phone {company.phone}.
+  </p>
+</Legal>
