@@ -1,5 +1,7 @@
 import Link from 'next/link';
+import { headers } from 'next/headers';
 import { MirrorTicket } from '@/components/landing/mirror-ticket';
+import { brandNameFor } from '@/lib/brand-name';
 import './landing.css';
 
 const CHECKS = [
@@ -34,15 +36,17 @@ function Cta({ href, children, variant = 'solid' }: { href: string; children: st
   );
 }
 
-export default function Home() {
+export default async function Home() {
+  const h = await headers();
+  const brand = brandNameFor(h.get('x-forwarded-host') ?? h.get('host'));
   return (
     <div className="am">
       <a href="#main" className="am-skip">
         Skip to content
       </a>
       <header className="am-top">
-        <Link href="/" className="am-mark" aria-label="AlgoMirror home">
-          Algo<span>Mirror</span>
+        <Link href="/" className="am-mark" aria-label={`${brand} home`}>
+          {brand}
         </Link>
         <nav aria-label="Account" className="am-top__nav">
           <Link href="/login" className="am-link">
@@ -108,8 +112,8 @@ export default function Home() {
 
       <footer className="am-finale">
         <div className="am-finale__mark" aria-hidden="true">
-          <span>AlgoMirror</span>
-          <span className="am-finale__reflection">AlgoMirror</span>
+          <span>{brand}</span>
+          <span className="am-finale__reflection">{brand}</span>
         </div>
         <div className="am-finale__row">
           <p className="am-finale__ask">Ready when you are.</p>

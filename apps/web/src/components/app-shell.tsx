@@ -46,6 +46,7 @@ import { Button } from '@/components/ui/button';
 import { humanize } from '@/lib/format';
 import { useLogout, useMyBrokerAccounts } from '@/lib/queries';
 import { useFeedStatus, useMasterLicenceQuota } from '@/lib/trading';
+import { useBrandName } from '@/lib/brand-context';
 import { cn } from '@/lib/utils';
 
 interface NavItem {
@@ -197,6 +198,7 @@ function useStatus(user: AuthUser) {
 }
 
 export function AppShell({ user, children }: { user: AuthUser; children: React.ReactNode }) {
+  const brandName = useBrandName();
   const pathname = usePathname();
   const router = useRouter();
   const logout = useLogout();
@@ -244,7 +246,7 @@ export function AppShell({ user, children }: { user: AuthUser; children: React.R
         </span>
         {!mini ? (
           <span className="flex flex-col leading-tight">
-            <span className="text-base font-semibold tracking-tight text-foreground">AlgoMirror</span>
+            <span className="text-base font-semibold tracking-tight text-foreground">{brandName}</span>
             <span className="text-[10px] font-medium uppercase tracking-wider text-sidebar-muted">{workspaceLabel}</span>
           </span>
         ) : null}

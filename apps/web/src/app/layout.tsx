@@ -8,16 +8,21 @@ import { archivo } from './fonts';
 import './globals.css';
 
 /** The tab title shows the company whose domain the page was opened on. */
-export async function generateMetadata(): Promise<Metadata> {
+async function brandName(): Promise<string> {
   const h = await headers();
-  const name = brandNameFor(h.get('x-forwarded-host') ?? h.get('host'));
+  return brandNameFor(h.get('x-forwarded-host') ?? h.get('host'));
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const name = await brandName();
   return {
     title: { default: name, template: `%s · ${name}` },
     description: 'Strategy auto-trading for Indian markets — expert strategies run in your own broker account.',
   };
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const name = await brandName();
   return (
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable} ${archivo.variable}`} suppressHydrationWarning>
       <head>
@@ -29,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
-        <Providers>{children}</Providers>
+        <Providers brandName={name}>{children}</Providers>
       </body>
     </html>
   );
