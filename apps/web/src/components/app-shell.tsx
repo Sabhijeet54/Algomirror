@@ -236,7 +236,7 @@ export function AppShell({ user, children }: { user: AuthUser; children: React.R
     )
     // Website enquiries are for the full admin only.
     .map((sec) => (user.role === 'SUB_ADMIN' ? { ...sec, items: sec.items.filter((i) => i.href !== '/admin/enquiries') } : sec));
-  const workspaceLabel = user.role === 'ADMIN' ? 'Admin workspace' : user.role === 'SUB_ADMIN' ? 'Sub-admin workspace' : user.role === 'MASTER' ? (isSubAdmin ? 'Sub-admin · master workspace' : 'Master workspace') : 'Client workspace';
+  const workspaceLabel = user.role === 'ADMIN' ? 'Admin workspace' : user.role === 'SUB_ADMIN' ? 'Sub-admin workspace' : user.role === 'MASTER' ? (isSubAdmin ? 'Sub-admin · master workspace' : 'Admin workspace') : 'Client workspace';
 
   const sidebar = (mini: boolean) => (
     <nav className="flex h-full flex-col gap-5 px-3 py-5">
