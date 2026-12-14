@@ -38,7 +38,8 @@ jobs:
       # More domains for the same app (A record → this VM), comma separated. cryptocraft.co.in is kept so its old
       # links and webhook URLs work again if that domain is renewed.
       # trade.silverlinesolution.in = the second brand (Silverline Solution): same app, its users get Silverline mail.
-      EXTRA_DOMAINS: cryptocraft.co.in,trade.silverlinesolution.in
+      # trade.traderichtechnologies.com = a third domain on the same app (GoDaddy DNS A record → this VM).
+      EXTRA_DOMAINS: cryptocraft.co.in,trade.silverlinesolution.in,trade.traderichtechnologies.com
       # Public websites whose enquiry form posts to this API (CORS), comma separated.
       SITE_ORIGINS: https://sanchaytechnologies.com,https://www.sanchaytechnologies.com,https://silverlinesolution.in,https://www.silverlinesolution.in
     steps:
