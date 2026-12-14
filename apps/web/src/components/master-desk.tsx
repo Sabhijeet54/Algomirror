@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { LogOut, Pause, Pencil, Play, Plus, UserPlus, Users } from 'lucide-react';
+import { LogOut, Pause, Pencil, Play, Plus, Trash2, UserPlus, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import type { StrategyView } from '@ctp/types';
 import { AssignClientDialog } from '@/components/assign-client-dialog';
@@ -447,6 +447,20 @@ export function StrategiesCard({
                           <Play /> Start
                         </Button>
                       )}
+                      {/* Soft delete: archived strategies are hidden from the master and their clients; the history is kept. */}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-destructive"
+                        title="Delete strategy"
+                        disabled={status.isPending}
+                        onClick={() => {
+                          if (window.confirm(`Delete "${s.name}"? It will be hidden from you and your clients. Its history is kept.`))
+                            status.mutate({ id: s.id, status: 'ARCHIVED' }, { onError: (e) => toast.error(e.message) });
+                        }}
+                      >
+                        <Trash2 />
+                      </Button>
                     </div>
                   </TableCell>
                 </TableRow>
