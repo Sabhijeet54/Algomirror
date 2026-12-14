@@ -79,7 +79,10 @@ export class EnquiriesService {
     this.logger.log(`New ${input.kind.toLowerCase()} enquiry (${input.interest}) from ${input.name}`);
     // Email the owner in the background: a mail problem never fails the visitor's form.
     const site = this.mail.brand(brand);
-    const to = brand === 'silverline' ? this.config.SILVERLINE_ENQUIRY_NOTIFY_EMAIL : this.config.ENQUIRY_NOTIFY_EMAIL;
+    // The trader brand has no enquiry inbox yet, so its enquiries are saved but not emailed to another brand's team.
+    const to = brand === 'silverline' ? this.config.SILVERLINE_ENQUIRY_NOTIFY_EMAIL
+      : brand === 'trader' ? undefined
+      : this.config.ENQUIRY_NOTIFY_EMAIL;
     if (to) {
       const link = `${site.appOrigin}/admin/enquiries`;
       // Silverline: one mail from its own mailbox to the team, with the visitor in CC as their confirmation

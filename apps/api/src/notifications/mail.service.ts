@@ -48,6 +48,8 @@ export class MailService {
   /** The brand's own inbox, which gets a hidden copy of account mails (the enquiry inbox, else the sending mailbox). */
   copyAddress(brand: Brand): string | undefined {
     const main = /<([^>]+)>/.exec(this.config.MAIL_FROM)?.[1] ?? this.config.SMTP_USER;
+    // The trader brand has no inbox yet: its account mails are never copied to another brand's address.
+    if (brand.key === 'trader') return undefined;
     const addr = brand.key === 'silverline'
       ? this.config.SILVERLINE_ENQUIRY_NOTIFY_EMAIL || brand.mailbox
       : this.config.ENQUIRY_NOTIFY_EMAIL || main;
@@ -156,7 +158,7 @@ ${button(link, 'Sign in')}
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-const ACCENT: Record<BrandKey, string> = { sanchay: '#6d28d9', silverline: '#0e9f6e' };
+const ACCENT: Record<BrandKey, string> = { sanchay: '#6d28d9', silverline: '#0e9f6e', trader: '#1d4ed8' };
 
 function button(href: string, label: string): string {
   return `<p><a href="${esc(href)}" style="display:inline-block;background:{{accent}};color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none">${esc(label)}</a></p>`;

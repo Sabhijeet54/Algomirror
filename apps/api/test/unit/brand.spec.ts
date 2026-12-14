@@ -15,6 +15,12 @@ describe('brandOf', () => {
     expect(brandOf(req({ origin: 'https://silverlinesolution.in' }))).toBe('silverline');
     expect(brandOf(req({ 'x-forwarded-host': 'trade.silverlinesolution.in', host: '127.0.0.1:4000' }))).toBe('silverline');
   });
+  it('picks the trader brand from its own domain only', () => {
+    expect(brandOf(req({ origin: 'https://traderichtechnologies.com' }))).toBe('trader');
+    expect(brandOf(req({ origin: 'https://www.traderichtechnologies.com' }))).toBe('trader');
+    expect(brandOf(req({ 'x-forwarded-host': 'traderichtechnologies.com', host: '127.0.0.1:4000' }))).toBe('trader');
+    expect(brandOf(req({ origin: 'https://faketraderichtechnologies.com' }))).toBe('sanchay');
+  });
   it('defaults to Sanchay for everything else', () => {
     expect(brandOf(req({ origin: 'https://trade.sanchaytechnologies.com' }))).toBe('sanchay');
     expect(brandOf(req({ host: '127.0.0.1:4000' }))).toBe('sanchay');
@@ -27,5 +33,6 @@ describe('brandInfo', () => {
     expect(brandInfo('silverline', config)).toMatchObject({ name: 'Silverline Solution', appOrigin: 'https://trade.silverlinesolution.in', mailbox: 'info@silverlinesolution.in' });
     expect(brandInfo('sanchay', config)).toMatchObject({ name: 'Sanchay Technologies', appOrigin: 'https://trade.sanchaytechnologies.com', mailbox: null });
     expect(brandInfo(null, config).key).toBe('sanchay');
+    expect(brandInfo('trader', config)).toMatchObject({ name: 'Trader Technologies', appOrigin: 'https://traderichtechnologies.com', mailbox: null });
   });
 });

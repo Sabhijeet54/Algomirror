@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import type { BrokerApiConfig, BrokerName, PrismaClient } from '@ctp/database';
 import type { ClientInfo } from '../auth/token.service';
+import { BrandKey, DEFAULT_BRAND, brandInfo, isBrandKey } from '../common/brand';
 import { PRISMA } from '../common/prisma/prisma.service';
 import { API_CONFIG, ApiConfig } from '../config/config.module';
 import { AngelOneClient } from './angel-one/angel-one.client';
@@ -108,10 +109,23 @@ export class BrokerApiConfigService implements OnApplicationBootstrap, OnModuleD
 
   // ------------------------------------------------------------ helpers
 
-  private redirectUrl(broker: BrokerName): string {
-    const base = this.config.API_PUBLIC_URL?.replace(/\/$/, '') ?? '';
+  /** The brand a user belongs to (the domain they signed up on). */
+  private async brandOfUser(userId: string): Promise<BrandKey> {
+    const u = await this.prisma?.user.findUnique({ where: { id: userId }, select: { brand: true } });
+    return isBrandKey(u?.brand) ? u.brand : DEFAULT_BRAND;
+  }
+
+  /**
+   * The callback URL a client pastes into their own broker app. The third brand uses its own domain; the original
+   * brands keep the platform address they already use, so nothing changes for their existing clients.
+   */
+  private redirectUrl(broker: BrokerName, brand: BrandKey = DEFAULT_BRAND): string {
+    const base = brand === 'trader'
+      ? `${brandInfo('trader', this.config).appOrigin}/api`
+      : (this.config.API_PUBLIC_URL?.replace(/\/$/, '') ?? '');
     if (broker === 'UPSTOX') return `${base}/brokers/upstox/callback`;
     if (broker === 'FYERS') return `${base}/brokers/fyers/callback`;
+    if (brand === 'trader') return `${base}/brokers/${broker === 'ZERODHA' ? 'zerodha' : 'angel-one'}/callback`;
     return broker === 'ZERODHA'
       ? (this.config.ZERODHA_REDIRECT_URL ?? `${base}/brokers/zerodha/callback`)
       : (this.config.ANGEL_REDIRECT_URL ?? `${base}/brokers/angel-one/callback`);
@@ -158,7 +172,7 @@ export class BrokerApiConfigService implements OnApplicationBootstrap, OnModuleD
     return `http://${auth}${row.proxyHost}:${row.proxyPort}`;
   }
 
-  private view(row: BrokerApiConfig | null, broker: BrokerName): BrokerApiConfigView {
+  private view(row: BrokerApiConfig | null, broker: BrokerName, brand: BrandKey = DEFAULT_BRAND): BrokerApiConfigView {
     const s = this.secretsOf(row);
     const missing = this.missing(row, broker);
     return {
@@ -173,7 +187,7 @@ export class BrokerApiConfigService implements OnApplicationBootstrap, OnModuleD
       missing,
       lastTest: row?.lastTestAt ? { at: row.lastTestAt.toISOString(), ok: Boolean(row.lastTestOk), ip: row.lastTestIp, error: row.lastTestError } : null,
       lastLogin: { at: row?.lastLoginAt?.toISOString() ?? null, error: row?.lastLoginError ?? null },
-      redirectUrl: this.redirectUrl(broker),
+      redirectUrl: this.redirectUrl(broker, brand),
     };
   }
 
@@ -184,7 +198,7 @@ export class BrokerApiConfigService implements OnApplicationBootstrap, OnModuleD
   // ------------------------------------------------------------ CRUD
 
   async get(userId: string, broker: BrokerName): Promise<BrokerApiConfigView> {
-    return this.view(await this.row(userId, broker), broker);
+    return this.view(await this.row(userId, broker), broker, await this.brandOfUser(userId));
   }
 
   /** Saves the form. Empty secret fields keep what is already stored (so the client never has to re-type them). */
@@ -239,7 +253,7 @@ export class BrokerApiConfigService implements OnApplicationBootstrap, OnModuleD
     await this.prisma.auditLog
       .create({ data: { action: 'PROFILE_UPDATED', actorUserId: actorUserId ?? userId, targetType: 'BrokerApiConfig', targetId: row.id, metadata: { brokerApi: broker, changed, ownerUserId: userId } } })
       .catch(() => undefined);
-    return this.view(saved, broker);
+    return this.view(saved, broker, await this.brandOfUser(userId));
   }
 
   // ------------------------------------------------------------ proxy health
@@ -266,7 +280,7 @@ export class BrokerApiConfigService implements OnApplicationBootstrap, OnModuleD
       where: { id: row.id },
       data: { lastTestAt: new Date(), lastTestOk: ok, lastTestIp: ip, lastTestError: error },
     });
-    return { ...this.view(saved, broker), latencyMs: Date.now() - t0 };
+    return { ...this.view(saved, broker, await this.brandOfUser(userId)), latencyMs: Date.now() - t0 };
   }
 
   // ------------------------------------------------------------ connect
@@ -310,8 +324,8 @@ export class BrokerApiConfigService implements OnApplicationBootstrap, OnModuleD
 
   // ------------------------------------------------------------ Upstox
 
-  private upstoxClient(row: BrokerApiConfig, s: Secrets): UpstoxClient {
-    return new UpstoxClient({ apiKey: s.apiKey!, apiSecret: s.apiSecret, redirectUrl: this.redirectUrl('UPSTOX'), proxyUrl: this.proxyUrlOf(row, s) });
+  private upstoxClient(row: BrokerApiConfig, s: Secrets, brand: BrandKey): UpstoxClient {
+    return new UpstoxClient({ apiKey: s.apiKey!, apiSecret: s.apiSecret, redirectUrl: this.redirectUrl('UPSTOX', brand), proxyUrl: this.proxyUrlOf(row, s) });
   }
 
   /** Upstox: login dialog URL of the client's own app (its redirect URL must point to our callback). */
@@ -320,7 +334,7 @@ export class BrokerApiConfigService implements OnApplicationBootstrap, OnModuleD
     const missing = this.missing(row, 'UPSTOX');
     if (!row || missing.length) throw new BadRequestException(`Fill and save: ${missing.join(', ')}`);
     const state = await this.sessions.createState(userId, 'UPSTOX');
-    return { loginUrl: this.upstoxClient(row, this.secretsOf(row)).loginUrl(state) };
+    return { loginUrl: this.upstoxClient(row, this.secretsOf(row), await this.brandOfUser(userId)).loginUrl(state) };
   }
 
   /** Upstox: stores a session from an OAuth code (callback) or a pasted access token, checked against the profile API. */
@@ -330,7 +344,7 @@ export class BrokerApiConfigService implements OnApplicationBootstrap, OnModuleD
     const s = this.secretsOf(row);
     const missing = this.missing(row, 'UPSTOX').filter((k) => !(input.accessToken && k === 'apiSecret'));
     if (missing.length) throw new BadRequestException(`Fill and save: ${missing.join(', ')}`);
-    const up = this.upstoxClient(row, s);
+    const up = this.upstoxClient(row, s, await this.brandOfUser(userId));
     try {
       const token = input.accessToken?.trim() || (await up.exchangeCode(input.code ?? '')).accessToken;
       const profile = await up.profile(token);
@@ -523,8 +537,8 @@ export class BrokerApiConfigService implements OnApplicationBootstrap, OnModuleD
     );
   }
 
-  private fyersClient(row: BrokerApiConfig, s: Secrets): FyersClient {
-    return new FyersClient({ appId: s.apiKey!, secret: s.apiSecret, redirectUrl: this.redirectUrl('FYERS'), proxyUrl: this.proxyUrlOf(row, s) });
+  private fyersClient(row: BrokerApiConfig, s: Secrets, brand: BrandKey): FyersClient {
+    return new FyersClient({ appId: s.apiKey!, secret: s.apiSecret, redirectUrl: this.redirectUrl('FYERS', brand), proxyUrl: this.proxyUrlOf(row, s) });
   }
 
   /** Fyers: login page of the client's own app (redirect URL in the app must point to our callback). */
@@ -533,7 +547,7 @@ export class BrokerApiConfigService implements OnApplicationBootstrap, OnModuleD
     const missing = this.missing(row, 'FYERS');
     if (!row || missing.length) throw new BadRequestException(`Fill and save: ${missing.join(', ')}`);
     const state = await this.sessions.createState(userId, 'FYERS');
-    return { loginUrl: this.fyersClient(row, this.secretsOf(row)).loginUrl(state) };
+    return { loginUrl: this.fyersClient(row, this.secretsOf(row), await this.brandOfUser(userId)).loginUrl(state) };
   }
 
   /**
@@ -546,7 +560,7 @@ export class BrokerApiConfigService implements OnApplicationBootstrap, OnModuleD
       'FYERS',
       [],
       async (row, s) => {
-        const fy = this.fyersClient(row, s);
+        const fy = this.fyersClient(row, s, await this.brandOfUser(row.userId));
         let t: { accessToken: string; refreshToken: string | null };
         if (input.code) t = await fy.exchangeCode(input.code);
         else {
