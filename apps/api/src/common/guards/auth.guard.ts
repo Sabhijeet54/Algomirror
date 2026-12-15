@@ -5,6 +5,7 @@ import { ACCESS_COOKIE } from '../../auth/auth-cookies';
 import { TokenService } from '../../auth/token.service';
 import { AuthenticatedRequest, IS_PUBLIC_KEY } from '../decorators/auth.decorators';
 import { PRISMA } from '../prisma/prisma.service';
+import { subAdminMayAccess } from '../access/sub-admin-access';
 
 /**
  * Global authentication guard. Every route requires a valid access token unless marked @Public().
@@ -51,6 +52,9 @@ export class AuthGuard implements CanActivate {
       // (never reaches the platform admin panel). Own profile / password routes keep the sub-admin's own id.
       const path = (req.originalUrl ?? req.url ?? '').split('?')[0]!.replace(/^\/api/, '');
       const asMaster = path.startsWith('/master') || path.startsWith('/market');
+      if (path.startsWith('/master') && !subAdminMayAccess(req.method, path)) {
+        throw new ForbiddenException('This feature is not available for sub-admins.');
+      }
       req.user = { id: asMaster ? u.parentUserId : u.id, email: u.email, role: 'MASTER', sessionId: payload.sid, actorId: u.id };
       return true;
     }

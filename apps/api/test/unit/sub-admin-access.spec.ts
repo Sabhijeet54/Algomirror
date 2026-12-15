@@ -1,0 +1,25 @@
+import { subAdminMayAccess } from '../../src/common/access/sub-admin-access';
+
+describe('sub-admin feature access', () => {
+  it('allows the features on the sub-admin panel', () => {
+    expect(subAdminMayAccess('GET', '/master/strategies')).toBe(true);
+    expect(subAdminMayAccess('GET', '/master/clients')).toBe(true);
+    expect(subAdminMayAccess('POST', '/master/clients')).toBe(true);
+    expect(subAdminMayAccess('GET', '/master/clients/abc123')).toBe(true);
+    expect(subAdminMayAccess('POST', '/master/clients/abc123/licence')).toBe(true);
+    expect(subAdminMayAccess('POST', '/master/clients/abc123/strategies/s1')).toBe(true);
+    expect(subAdminMayAccess('GET', '/master/trades')).toBe(true);
+    expect(subAdminMayAccess('GET', '/master/signals')).toBe(true);
+  });
+
+  it('refuses everything else under /master', () => {
+    expect(subAdminMayAccess('POST', '/master/clients/abc123/delete')).toBe(false);
+    expect(subAdminMayAccess('POST', '/master/clients/abc123/positions/exit')).toBe(false);
+    expect(subAdminMayAccess('GET', '/master/strategies/s1/webhook')).toBe(false);
+    expect(subAdminMayAccess('POST', '/master/strategies')).toBe(false);
+    expect(subAdminMayAccess('GET', '/master/sub-admins')).toBe(false);
+    expect(subAdminMayAccess('GET', '/master/automation/schedules')).toBe(false);
+    expect(subAdminMayAccess('POST', '/master/orders')).toBe(false);
+    expect(subAdminMayAccess('GET', '/master/clients/abc123/strategies/extra')).toBe(false);
+  });
+});
