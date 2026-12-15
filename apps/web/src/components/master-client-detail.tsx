@@ -11,6 +11,7 @@ import { Select } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { brokerLabel, formatDateTime, formatINR } from '@/lib/format';
 import { type CopyOrderRow, type HistoryRange, useClientLive, useMasterClient } from '@/lib/trading';
+import { useMe } from '@/lib/queries';
 
 const LIC = { NONE: 'No licence', ACTIVE: 'Active', EXPIRING: 'Expiring soon', EXPIRED: 'Expired' } as const;
 
@@ -68,6 +69,8 @@ export function ClientDetail({ userId }: { userId: string }) {
   const q = useMasterClient(userId, range);
   const live = useClientLive(userId);
   const d = q.data;
+  // Sub-admins see profile, licence, broker login and strategies only: no P&L, live positions or order history.
+  const sub = Boolean((useMe().data as { isSubAdmin?: boolean } | undefined)?.isSubAdmin);
 
   if (q.isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
   if (q.error || !d) return <p className="text-sm text-destructive">{q.error?.message ?? 'Client not found'}</p>;
@@ -80,7 +83,7 @@ export function ClientDetail({ userId }: { userId: string }) {
       <PageHeader title={p.name} description={`${p.email}${p.mobile ? ` · ${p.mobile}` : ''} · client since ${formatDateTime(p.createdAt)}`} actions={<OpenClientPanelButton userId={p.id} name={p.name} />} />
       <div className="grid gap-4">
         <div className="fox-tiles grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard label="Today's P&L" value={<Pnl value={d.todayPnl} />} hint="Your strategies only" />
+          {!sub ? <StatCard label="Today's P&L" value={<Pnl value={d.todayPnl} />} hint="Your strategies only" /> : null}
           <StatCard
             label="Broker"
             value={broker ? brokerLabel(broker.broker) : 'None'}
@@ -134,16 +137,16 @@ export function ClientDetail({ userId }: { userId: string }) {
           </CardContent>
         </Card>
 
-        <Tabs
+        {!sub ? <Tabs
           value={tab}
           onChange={setTab}
           tabs={[
             { value: 'account', label: 'Live account' },
             { value: 'history', label: 'Trade history' },
           ]}
-        />
+        /> : null}
 
-        {tab === 'account' ? (
+        {sub ? null : tab === 'account' ? (
           <div className="grid gap-4">
             {live.isLoading ? <p className="text-sm text-muted-foreground">Loading live data…</p> : null}
             {live.error ? <p className="text-sm text-destructive">{live.error.message}</p> : null}

@@ -573,6 +573,14 @@ export class MasterController {
       }),
     ]);
     if (!u) throw new NotFoundException('Client not found');
+    if (user.actorId) {
+      // Sub-admin panel: profile, licence, broker login and strategies only (no P&L or order history).
+      return {
+        profile: { ...u, createdAt: u.createdAt.toISOString(), lastLoginAt: u.lastLoginAt?.toISOString() ?? null, licenceAssignedAt: u.licenceAssignedAt?.toISOString() ?? null, licenceExpiresAt: u.licenceExpiresAt?.toISOString() ?? null, licenceStatus: licenceStatus(u.licenceExpiresAt) },
+        brokerAccounts: accounts.map((a) => ({ ...toBrokerAccountView(a), simulated: this.trading.isSimulated(a) })),
+        strategies: subsAll.filter((s) => !isRemoved(s)).map((s) => toStrategyFollowerView(s)),
+      };
+    }
     return {
       profile: {
         ...u,
@@ -628,6 +636,7 @@ export class MasterController {
       include: { copyOrders: { include: { follower: { select: { name: true } } }, orderBy: { createdAt: 'asc' } } },
     });
     if (!t) throw new NotFoundException('Trade not found');
+    if (user.actorId) return toMasterTradeView(t);
     return { ...toMasterTradeView(t), copyOrders: t.copyOrders.map(toCopyOrderView) };
   }
 
