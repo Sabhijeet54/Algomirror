@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { copy, WebhookCard } from '@/components/webhook-card';
+import { StrategyDialog } from '@/components/master-desk';
 import { ApiError } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -49,6 +50,7 @@ export default function AutomationPage() {
   const list = strategies.data ?? [];
   const [selected, setSelected] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('tv');
+  const [newOpen, setNewOpen] = useState(false);
   const sel = list.find((s) => s.id === selected) ?? list[0];
 
   return (
@@ -56,6 +58,11 @@ export default function AutomationPage() {
       <PageHeader
         title="Automation"
         description="Trades placed automatically in a strategy for every client — alerts, timed entry / exit and risk rules."
+        actions={
+          <Button onClick={() => setNewOpen(true)}>
+            <Plus /> New strategy
+          </Button>
+        }
       />
       {strategies.isLoading ? null : !sel ? (
         <Card>
@@ -96,6 +103,7 @@ export default function AutomationPage() {
           )}
         </div>
       )}
+      <StrategyDialog open={newOpen} onOpenChange={setNewOpen} />
     </>
   );
 }
