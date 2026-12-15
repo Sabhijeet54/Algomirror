@@ -64,6 +64,12 @@ interface NavSection {
 }
 
 /**
+ * The only screens a master's sub-admin sees: dashboard, strategies, users & licences, live trades, trade history
+ * and their own settings (password). The server enforces the same list (apps/api/src/common/access/sub-admin-access.ts).
+ */
+const SUB_ADMIN_HREFS = new Set(['/dashboard', '/master', '/master/clients', '/master/trades', '/master/history', '/settings']);
+
+/**
  * Role-based menus. Every item opens its OWN page (no in-page scrolling to #anchors), so each screen shows
  * one thing clearly.
  */
@@ -232,7 +238,7 @@ export function AppShell({ user, children }: { user: AuthUser; children: React.R
   const quota = useMasterLicenceQuota(user.role === 'MASTER');
   const sections = (MENUS[user.role === 'SUB_ADMIN' ? 'ADMIN' : user.role] ?? [])
     .map((sec) =>
-      isSubAdmin ? { ...sec, items: sec.items.filter((i) => i.href !== '/broker' && i.href !== '/broker-api' && i.href !== '/master/sub-admins' && i.href !== '/master/automation') } : sec,
+      isSubAdmin ? { ...sec, items: sec.items.filter((i) => SUB_ADMIN_HREFS.has(i.href)) } : sec,
     )
     // Website enquiries are for the full admin only.
     .map((sec) => (user.role === 'SUB_ADMIN' ? { ...sec, items: sec.items.filter((i) => i.href !== '/admin/enquiries') } : sec));
