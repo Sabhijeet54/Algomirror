@@ -403,6 +403,8 @@ export interface MasterClientRow {
   mobile: string | null;
   status: string;
   licenceExpiresAt: string | null;
+  /** When the client registered (ISO). */
+  registeredAt?: string;
   licenceDays?: number | null;
   demo?: boolean;
   licenceStatus: LicenceState;
@@ -445,7 +447,7 @@ export const useMasterClients = () =>
   useQuery({ queryKey: ['master', 'clients'], queryFn: () => api<MasterClientRow[]>('/master/clients'), refetchInterval: LIVE_MS });
 /** Client counts for the dashboard (a sub-admin: the clients they added). */
 export const useMasterClientsSummary = () =>
-  useQuery({ queryKey: ['master', 'clients-summary'], queryFn: () => api<{ total: number; addedToday: number; addedLast30Days: number }>('/master/clients-summary') });
+  useQuery({ queryKey: ['master', 'clients-summary'], queryFn: () => api<{ total: number; thisMonth: number; addedToday: number; addedLast30Days: number }>('/master/clients-summary') });
 /** Master deletes one of his clients (history kept; login blocked; email freed). */
 export function useDeleteMasterClient() {
   const qc = useQueryClient();

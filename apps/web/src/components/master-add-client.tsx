@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { useMe } from '@/lib/queries';
 import { useMasterCreateClient, useMasterLicenceQuota } from '@/lib/trading';
 
 const EMPTY = { name: '', email: '', mobile: '', password: '', plan: '2', custom: '' };
@@ -14,7 +15,9 @@ const EMPTY = { name: '', email: '', mobile: '', password: '', plan: '2', custom
 /** Master creates a client account (client logs in on the client login page). */
 export function AddClientDialog({ open, onOpenChange, onCreated }: { open: boolean; onOpenChange: (o: boolean) => void; onCreated?: (c: { id: string; name: string; email: string }) => void }) {
   const create = useMasterCreateClient();
-  const quota = useMasterLicenceQuota();
+  // A sub-admin does not see or give licences.
+  const sub = !!(useMe().data as { isSubAdmin?: boolean } | undefined)?.isSubAdmin;
+  const quota = useMasterLicenceQuota(!sub);
   const [f, setF] = useState(EMPTY);
   useEffect(() => {
     if (open) setF(EMPTY);
@@ -23,7 +26,7 @@ export function AddClientDialog({ open, onOpenChange, onCreated }: { open: boole
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if ((f.plan === 'custom' || f.plan === 'demo') && !days) return toast.error('Enter the number of days');
-    const body = { name: f.name.trim(), email: f.email.trim(), mobile: f.mobile.trim() || undefined, password: f.password, licenceDays: days, demo: f.plan === 'demo' };
+    const body = { name: f.name.trim(), email: f.email.trim(), mobile: f.mobile.trim() || undefined, password: f.password, ...(sub ? {} : { licenceDays: days, demo: f.plan === 'demo' }) };
     create.mutate(body, {
       onSuccess: (r) => (toast.success(`Client ${body.email} created`), onOpenChange(false), onCreated?.({ id: r.id, name: body.name, email: body.email })),
       onError: (err) => toast.error(err.message),
@@ -54,7 +57,7 @@ export function AddClientDialog({ open, onOpenChange, onCreated }: { open: boole
             <Input id="nc-pass" type="password" autoComplete="new-password" minLength={10} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required />
             <p className="text-xs text-muted-foreground">At least 10 characters with a letter and a number</p>
           </div>
-          <div className="grid gap-1.5">
+          {!sub ? <div className="grid gap-1.5">
             <Label htmlFor="nc-lic">Licence</Label>
             <div className="grid grid-cols-[1fr_auto] gap-2">
               <Select id="nc-lic" value={f.plan} onChange={(e) => setF({ ...f, plan: e.target.value })}>
@@ -72,7 +75,7 @@ export function AddClientDialog({ open, onOpenChange, onCreated }: { open: boole
             </div>
             <p className="text-xs text-muted-foreground">Licences left: <strong>{quota.data?.remaining ?? '—'}</strong> (30 days / custom use 1 — demo and 2 days are free).</p>
             <p className="text-xs text-muted-foreground">After expiry the client cannot trade (paper or live) or connect a broker.</p>
-          </div>
+          </div> : null}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel

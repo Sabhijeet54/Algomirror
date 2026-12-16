@@ -267,9 +267,9 @@ export class MasterController {
   @HttpCode(HttpStatus.OK)
   @Post('clients/:userId/licence')
   async clientLicence(@CurrentUser() user: RequestUser, @Param('userId') userId: string, @Body() dto: AssignLicenceDto, @Req() req: Request) {
+    // Licences are never handled by a sub-admin.
+    if (user.actorId) throw new ForbiddenException('Sub-admins cannot give licences');
     const u = await this.myClient(user, userId);
-    // A sub-admin can give only the 2-day or demo licence.
-    if (user.actorId && !isTrialLicence(dto.days, dto.demo)) throw new ForbiddenException('Sub-admins can give only the 2-day or demo licence');
     // The free trial (demo / 2 days) is given only once per client.
     if (isTrialLicence(dto.days, dto.demo) && (await trialUsed(this.prisma, userId))) throw new BadRequestException('This client already had the free trial (demo / 2 days) once — give a 1-month or custom licence.');
     await this.useLicence(user, dto.days, !!dto.demo);
@@ -364,7 +364,7 @@ export class MasterController {
   async createClient(@CurrentUser() user: RequestUser, @Body() dto: MasterClientCreateDto, @Req() req: Request) {
     if (await this.prisma.user.findUnique({ where: { email: dto.email } })) throw new BadRequestException('A user with this email already exists');
     if (dto.licenceDays && isTrialLicence(dto.licenceDays, dto.demo) && (await emailTrialUsed(this.prisma, dto.email))) throw new BadRequestException('This client already had the free trial (demo / 2 days) once — give a 1-month or custom licence.');
-    if (user.actorId && dto.licenceDays && !isTrialLicence(dto.licenceDays, dto.demo)) throw new ForbiddenException('Sub-admins can give only the 2-day or demo licence');
+    if (user.actorId && (dto.licenceDays || dto.demo)) throw new ForbiddenException('Sub-admins cannot give licences');
     if (dto.licenceDays) await this.useLicence(user, dto.licenceDays, !!dto.demo);
     const now = new Date();
     const u = await this.prisma.user.create({
@@ -522,7 +522,7 @@ export class MasterController {
     for (const o of ownRows) if (!byUser.has(o.id)) byUser.set(o.id, []);
     const ids = [...byUser.keys()];
     const [users, accounts] = await Promise.all([
-      this.prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, email: true, mobile: true, status: true, licenceExpiresAt: true, licenceDays: true, demo: true } }),
+      this.prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, email: true, mobile: true, status: true, createdAt: true, licenceExpiresAt: true, licenceDays: true, demo: true } }),
       this.prisma.brokerAccount.findMany({ where: { userId: { in: ids }, broker: { not: 'MOCK' }, mode: 'TRADING' }, orderBy: { createdAt: 'asc' } }),
     ]);
     const userById = new Map(users.map((u) => [u.id, u]));
@@ -538,6 +538,7 @@ export class MasterController {
           name: f.name,
           email: f.email,
           mobile: f.mobile,
+          registeredAt: f.createdAt.toISOString(),
           status: f.status,
           licenceExpiresAt: sub ? null : (f.licenceExpiresAt?.toISOString() ?? null),
           licenceDays: sub ? null : f.licenceDays,
@@ -553,16 +554,20 @@ export class MasterController {
     return out.sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  /** Counts for the dashboard: my clients in total, and how many were added today and in the last 30 days (a sub-admin: only the clients they added). */
+  /** Counts for the dashboard: my clients in total, joined this month (IST), added today and in the last 30 days (a sub-admin: only the clients they added). */
   @Get('clients-summary')
   async clientsSummary(@CurrentUser() user: RequestUser) {
     const where = { parentUserId: user.id, role: 'FOLLOWER' as const, deletedAt: null, ...(user.actorId ? { createdById: user.actorId } : {}) };
-    const [total, addedToday, addedLast30Days] = await Promise.all([
+    // First day of this month in IST (UTC+5:30).
+    const ist = new Date(Date.now() + 19_800_000);
+    const monthStart = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), 1) - 19_800_000);
+    const [total, thisMonth, addedToday, addedLast30Days] = await Promise.all([
       this.prisma.user.count({ where }),
+      this.prisma.user.count({ where: { ...where, createdAt: { gte: monthStart } } }),
       this.prisma.user.count({ where: { ...where, createdAt: { gte: startOfTradingDayIST() } } }),
       this.prisma.user.count({ where: { ...where, createdAt: { gte: new Date(Date.now() - 30 * 86_400_000) } } }),
     ]);
-    return { total, addedToday, addedLast30Days };
+    return { total, thisMonth, addedToday, addedLast30Days };
   }
 
   /**

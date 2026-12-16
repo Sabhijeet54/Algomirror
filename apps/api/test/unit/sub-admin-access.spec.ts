@@ -7,7 +7,7 @@ describe('sub-admin feature access', () => {
     expect(subAdminMayAccess('POST', '/master/clients')).toBe(true);
     expect(subAdminMayAccess('GET', '/master/clients/abc123')).toBe(true);
     expect(subAdminMayAccess('GET', '/master/clients/abc123/live')).toBe(false);
-    expect(subAdminMayAccess('POST', '/master/clients/abc123/licence')).toBe(true);
+    expect(subAdminMayAccess('POST', '/master/clients/abc123/licence')).toBe(false);
     expect(subAdminMayAccess('POST', '/master/clients/abc123/strategies/s1')).toBe(true);
     expect(subAdminMayAccess('GET', '/master/trades')).toBe(true);
     expect(subAdminMayAccess('GET', '/master/signals')).toBe(true);

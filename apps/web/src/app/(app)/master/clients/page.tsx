@@ -113,6 +113,7 @@ export default function MasterClientsPage() {
                 <TableRow>
                   <TableHead>Client</TableHead>
                   <TableHead>Mobile</TableHead>
+                  <TableHead>Registered</TableHead>
                   {!sub ? <TableHead>Broker</TableHead> : null}
                   <TableHead>Strategies</TableHead>
                   {!sub ? <TableHead>Licence</TableHead> : null}
@@ -125,7 +126,7 @@ export default function MasterClientsPage() {
               <TableBody>
                 {rows.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={sub ? 5 : 9} className="py-8 text-center text-sm text-muted-foreground">
+                    <TableCell colSpan={sub ? 6 : 10} className="py-8 text-center text-sm text-muted-foreground">
                       {q.isLoading ? 'Loading…' : q.error ? q.error.message : (q.data ?? []).length ? 'No clients match this filter.' : 'No clients yet — press “Create client”.'}
                     </TableCell>
                   </TableRow>
@@ -139,6 +140,7 @@ export default function MasterClientsPage() {
                         <div className="text-xs text-muted-foreground">{c.email}</div>
                       </TableCell>
                       <TableCell className="whitespace-nowrap">{c.mobile ?? '—'}</TableCell>
+                      <TableCell className="whitespace-nowrap text-xs">{c.registeredAt ? formatDateTime(c.registeredAt) : '—'}</TableCell>
                       {!sub ? (
                       <TableCell>
                         {c.broker ? (
@@ -203,9 +205,11 @@ export default function MasterClientsPage() {
                       ) : null}
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1">
-                          <Button size="sm" variant="outline" className="h-7 px-2 text-xs" title="Assign / edit licence" onClick={() => setLic(c)}>
-                            <KeyRound /> Licence
-                          </Button>
+                          {!sub ? (
+                            <Button size="sm" variant="outline" className="h-7 px-2 text-xs" title="Assign / edit licence" onClick={() => setLic(c)}>
+                              <KeyRound /> Licence
+                            </Button>
+                          ) : null}
                           <Button size="sm" variant="outline" className="h-7 px-2 text-xs" title="Allocate / remove strategies" onClick={() => setStrat(c)}>
                             <Layers /> Strategies
                           </Button>
@@ -227,12 +231,11 @@ export default function MasterClientsPage() {
           </div>
         </CardContent>
       </Card>
-      <LicenceDialog
+      {!sub ? <LicenceDialog
         scope="master"
-        trialOnly={sub}
         user={lic ? { id: lic.userId, name: lic.name, mobile: lic.mobile, licenceDays: lic.licenceDays ?? null, licenceExpiresAt: lic.licenceExpiresAt, demo: lic.demo } : null}
         onClose={() => setLic(null)}
-      />
+      /> : null}
       <AddClientDialog open={addOpen} onOpenChange={setAddOpen} onCreated={(c) => setStrat({ userId: c.id, name: c.name, email: c.email } as MasterClientRow)} />
       <UserStrategiesDialog scope="master" user={strat ? { id: strat.userId, name: strat.name, email: strat.email } : null} onClose={() => setStrat(null)} />
       <DeleteClientDialog client={del} onClose={() => setDel(null)} />
