@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatINR, humanize } from '@/lib/format';
-import { useAdminStrategies } from '@/lib/queries';
+import { useAdminStrategies, useMe } from '@/lib/queries';
 import { useMasterStrategies } from '@/lib/trading';
 import { type AdminSignalRow, type SignalRow, useAdminSignalMutations, useAdminSignals, useLtps, useSquareOffSignal } from '@/lib/trading';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -37,8 +37,8 @@ export function underlyingOf(exchange: string, symbol: string): string {
 }
 
 /** Excel opens UTF-8 CSV with a BOM directly (₹ and names stay intact). */
-function exportCsv(rows: Row[], multiplier: number) {
-  const head = ['Strategy', 'Master', 'Script', 'Exchange', 'Execution date', 'Side', 'Quantity', 'Entry', 'Entry time', 'Exit', 'Exit time', 'Exit reason', 'Target', 'Stop loss', 'Status', 'LTP', 'PNL'];
+function exportCsv(rows: Row[], multiplier: number, withPnl = true) {
+  const head = ['Strategy', 'Master', 'Script', 'Exchange', 'Execution date', 'Side', 'Quantity', 'Entry', 'Entry time', 'Exit', 'Exit time', 'Exit reason', 'Target', 'Stop loss', 'Status', 'LTP', ...(withPnl ? ['PNL'] : [])];
   const esc = (v: unknown) => {
     const s = v == null ? '' : String(v);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -61,7 +61,7 @@ function exportCsv(rows: Row[], multiplier: number) {
       r.stopLossPrice,
       r.status,
       r.liveLtp,
-      (r.pnl * multiplier).toFixed(2),
+      ...(withPnl ? [(r.pnl * multiplier).toFixed(2)] : []),
     ]
       .map(esc)
       .join(','),
@@ -187,6 +187,8 @@ function PerformanceCard({ rows, mult }: { rows: Row[]; mult: number }) {
 }
 
 export function SignalHistory({ scope }: { scope: 'admin' | 'master' }) {
+  // A master's sub-admin sees no P&L (trade history without profit / loss, totals or PNL export).
+  const sub = !!(useMe().data as { isSubAdmin?: boolean } | undefined)?.isSubAdmin;
   const defaults = { from: istDate(), to: istDate(), strategyIds: [] as string[], status: 'all' as 'all' | 'open' | 'closed' };
   // Filters apply as soon as they change (no separate "Filter" click). A cleared date falls back to today.
   const [draft, setDraft] = useState(defaults);
@@ -241,9 +243,11 @@ export function SignalHistory({ scope }: { scope: 'admin' | 'master' }) {
               <span title="Scales quantity and P&L shown (e.g. 2 = results for 2× lots). Display only.">Lot multiplier ×</span>
               <Input id="pnl-mult" className="h-8 w-20" type="number" min={0.01} step="any" value={multiplier} onChange={(e) => setMultiplier(e.target.value)} />
             </label>
-            <span>
-              Total PNL <span className="text-xs text-muted-foreground">(display only)</span> <strong><Pnl value={total} /></strong>
-            </span>
+            {!sub ? (
+              <span>
+                Total PNL <span className="text-xs text-muted-foreground">(display only)</span> <strong><Pnl value={total} /></strong>
+              </span>
+            ) : null}
             <span className="rounded-md bg-primary/10 px-2 py-1 font-medium text-primary">{view.length} trades</span>
           </div>
         }
@@ -299,7 +303,7 @@ export function SignalHistory({ scope }: { scope: 'admin' | 'master' }) {
             <Button variant="outline" onClick={() => void q.refetch()} disabled={q.isFetching}>
               <RefreshCw className={cn(q.isFetching && 'animate-spin')} /> Refresh
             </Button>
-            <Button variant="outline" className="ml-auto border-emerald-600 text-emerald-700 dark:text-emerald-400" disabled={!view.length} onClick={() => exportCsv(view, mult)}>
+            <Button variant="outline" className="ml-auto border-emerald-600 text-emerald-700 dark:text-emerald-400" disabled={!view.length} onClick={() => exportCsv(view, mult, !sub)}>
               <Download /> Export to Excel
             </Button>
           </div>
@@ -326,14 +330,14 @@ export function SignalHistory({ scope }: { scope: 'admin' | 'master' }) {
                   <TableHead>TP / SL</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">LTP</TableHead>
-                  <TableHead className="text-right">PNL</TableHead>
+                  {!sub ? <TableHead className="text-right">PNL</TableHead> : null}
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {view.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={14} className="py-8 text-center text-sm text-muted-foreground">
+                    <TableCell colSpan={sub ? 13 : 14} className="py-8 text-center text-sm text-muted-foreground">
                       {q.isLoading ? 'Loading…' : q.error ? q.error.message : 'No signals in this period'}
                     </TableCell>
                   </TableRow>
@@ -380,9 +384,11 @@ export function SignalHistory({ scope }: { scope: 'admin' | 'master' }) {
                       </TableCell>
                       <TableCell className={cn('text-xs font-semibold', r.status === 'OPEN' ? 'text-success' : 'text-primary')}>{r.status === 'OPEN' ? 'OPEN' : 'CLOSE'}</TableCell>
                       <TableCell className="text-right font-medium tabular-nums text-primary">{r.liveLtp != null ? formatINR(r.liveLtp) : '—'}</TableCell>
-                      <TableCell className="text-right font-medium">
-                        <Pnl value={r.pnl * mult} />
-                      </TableCell>
+                      {!sub ? (
+                        <TableCell className="text-right font-medium">
+                          <Pnl value={r.pnl * mult} />
+                        </TableCell>
+                      ) : null}
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1">
                           <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => setEditRow(r)}>
@@ -421,7 +427,7 @@ export function SignalHistory({ scope }: { scope: 'admin' | 'master' }) {
         </CardContent>
       </Card>
       <div className="mt-4">
-        <PerformanceCard rows={view} mult={mult} />
+        {!sub ? <PerformanceCard rows={view} mult={mult} /> : null}
       </div>
       <TpSlDialog row={tpslRow} onClose={() => setTpslRow(null)} scope={scope} />
       <EditSignalDialog scope={scope} row={editRow} onClose={() => setEditRow(null)} />
