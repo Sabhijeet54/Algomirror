@@ -13,23 +13,21 @@ const RULES: Rule[] = [
   { method: 'GET', path: '/master/strategies' },
   { method: 'GET', path: '/master/strategies/:id' },
   { method: 'GET', path: '/master/strategies/:id/followers' },
-  // Dashboard data and live status
-  { method: 'GET', path: '/master/live' },
+  // Dashboard: client counts only (no P&L, broker or live trades)
+  { method: 'GET', path: '/master/clients-summary' },
+  // Feed health (header status) and prices
   { method: 'GET', path: '/master/ltp' },
   { method: 'GET', path: '/master/latency' },
-  // Users & licences (clients): list, add, licence, status, strategy assignment
+  // Clients they added: list, add, trial licence (2 days / demo only), status, strategy assignment
   { method: 'GET', path: '/master/clients' },
   { method: 'POST', path: '/master/clients' },
   { method: 'GET', path: '/master/clients/:userId' },
   { method: 'GET', path: '/master/clients/:userId/strategies' },
-  { method: 'GET', path: '/master/clients/:userId/licence-history' },
   { method: 'POST', path: '/master/clients/:userId/licence' },
-  { method: 'POST', path: '/master/clients/:userId/licence/revoke' },
   { method: 'POST', path: '/master/clients/:userId/status' },
   { method: 'POST', path: '/master/clients/:userId/strategies/:strategyId' },
   { method: 'POST', path: '/master/clients/:userId/strategies/:strategyId/remove' },
   { method: 'GET', path: '/master/client-directory' },
-  { method: 'GET', path: '/master/licence-quota' },
   // Signals and trades (live trades and trade history)
   { method: 'GET', path: '/master/trades' },
   { method: 'GET', path: '/master/trades/:id' },

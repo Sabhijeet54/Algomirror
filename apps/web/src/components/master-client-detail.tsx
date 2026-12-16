@@ -80,22 +80,26 @@ export function ClientDetail({ userId }: { userId: string }) {
 
   return (
     <>
-      <PageHeader title={p.name} description={`${p.email}${p.mobile ? ` · ${p.mobile}` : ''} · client since ${formatDateTime(p.createdAt)}`} actions={<OpenClientPanelButton userId={p.id} name={p.name} />} />
+      <PageHeader title={p.name} description={`${p.email}${p.mobile ? ` · ${p.mobile}` : ''} · client since ${formatDateTime(p.createdAt)}`} actions={sub ? undefined : <OpenClientPanelButton userId={p.id} name={p.name} />} />
       <div className="grid gap-4">
         <div className="fox-tiles grid grid-cols-2 gap-3 lg:grid-cols-4">
           {!sub ? <StatCard label="Today's P&L" value={<Pnl value={d.todayPnl} />} hint="Your strategies only" /> : null}
-          <StatCard
-            label="Broker"
-            value={broker ? brokerLabel(broker.broker) : 'None'}
-            hint={broker ? `${broker.brokerClientId ?? ''} · ${broker.status.toLowerCase()} · ${broker.simulated ? 'paper' : 'live'}` : 'Not connected'}
-            tone={broker?.status === 'CONNECTED' ? 'success' : 'destructive'}
-          />
-          <StatCard
-            label="Licence"
-            value={LIC[p.licenceStatus]}
-            tone={p.licenceStatus === 'EXPIRED' ? 'destructive' : p.licenceStatus === 'NONE' ? 'default' : 'success'}
-            hint={p.licenceExpiresAt ? `${formatDateTime(p.licenceAssignedAt)} → ${formatDateTime(p.licenceExpiresAt)}` : undefined}
-          />
+          {!sub ? (
+            <StatCard
+              label="Broker"
+              value={broker ? brokerLabel(broker.broker) : 'None'}
+              hint={broker ? `${broker.brokerClientId ?? ''} · ${broker.status.toLowerCase()} · ${broker.simulated ? 'paper' : 'live'}` : 'Not connected'}
+              tone={broker?.status === 'CONNECTED' ? 'success' : 'destructive'}
+            />
+          ) : null}
+          {!sub ? (
+            <StatCard
+              label="Licence"
+              value={LIC[p.licenceStatus]}
+              tone={p.licenceStatus === 'EXPIRED' ? 'destructive' : p.licenceStatus === 'NONE' ? 'default' : 'success'}
+              hint={p.licenceExpiresAt ? `${formatDateTime(p.licenceAssignedAt)} → ${formatDateTime(p.licenceExpiresAt)}` : undefined}
+            />
+          ) : null}
           <StatCard label="Strategies active" value={`${copying} / ${d.strategies.length}`} hint={`Last login ${formatDateTime(p.lastLoginAt)}`} />
         </div>
 
@@ -112,8 +116,8 @@ export function ClientDetail({ userId }: { userId: string }) {
                   <TableHead>Allocation</TableHead>
                   <TableHead>Max loss / day</TableHead>
                   <TableHead>Auto-trading</TableHead>
-                  <TableHead className="text-right">Trades today</TableHead>
-                  <TableHead className="text-right">Today P&amp;L</TableHead>
+                  {!sub ? <TableHead className="text-right">Trades today</TableHead> : null}
+                  {!sub ? <TableHead className="text-right">Today P&amp;L</TableHead> : null}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -126,10 +130,12 @@ export function ClientDetail({ userId }: { userId: string }) {
                       <StatusBadge value={s.copyStatus} />
                       {s.copyStatus !== 'ON' && s.stoppedReason ? <div className="text-[11px] text-muted-foreground">{s.stoppedReason}</div> : null}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{s.today?.todayTrades ?? 0}</TableCell>
-                    <TableCell className="text-right font-medium">
-                      <Pnl value={s.today?.todayPnl ?? 0} />
-                    </TableCell>
+                    {!sub ? <TableCell className="text-right tabular-nums">{s.today?.todayTrades ?? 0}</TableCell> : null}
+                    {!sub ? (
+                      <TableCell className="text-right font-medium">
+                        <Pnl value={s.today?.todayPnl ?? 0} />
+                      </TableCell>
+                    ) : null}
                   </TableRow>
                 ))}
               </TableBody>

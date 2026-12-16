@@ -42,10 +42,12 @@ describe('signal → option (AUTO) and ITM / OTM', () => {
     expect(() => parseAlert({ action: 'BUY', option: 'AUTO', symbol: 'SBIN' })).toThrow(/underlying/);
   });
 
-  it('fixed CE / PE: BUY buys it, SELL closes it (not a short)', () => {
-    expect(parseAlert({ action: 'long', underlying: 'NIFTY', option: 'CE', strike: 'ATM' })).toMatchObject({ action: 'BUY', option: 'CE' });
-    expect(parseAlert({ action: 'short', underlying: 'NIFTY', option: 'CE', strike: 'ATM' })).toMatchObject({ action: 'EXIT', option: 'CE', underlying: 'NIFTY' });
-    expect(parseAlert({ action: 'SELL', underlying: 'NIFTY', option: 'PE', strike: 'ATM' })).toMatchObject({ action: 'EXIT', option: 'PE' });
+  it('alert builder fixed CE / PE: BUY buys it, SELL closes it when onSell=close', () => {
+    expect(parseAlert({ action: 'long', underlying: 'NIFTY', option: 'CE', strike: 'ATM', onSell: 'close' })).toMatchObject({ action: 'BUY', option: 'CE' });
+    expect(parseAlert({ action: 'short', underlying: 'NIFTY', option: 'CE', strike: 'ATM', onSell: 'close' })).toMatchObject({ action: 'EXIT', option: 'CE', underlying: 'NIFTY' });
+    expect(parseAlert({ action: 'SELL', underlying: 'NIFTY', option: 'PE', strike: 'ATM', onSell: 'close' })).toMatchObject({ action: 'EXIT', option: 'PE' });
+    // Without the flag a SELL on an option is still a short (automation legs rely on this).
+    expect(parseAlert({ action: 'SELL', underlying: 'NIFTY', option: 'PE', strike: 'ATM' })).toMatchObject({ action: 'SELL', option: 'PE' });
   });
 
   it('ITM is below ATM for calls and above for puts', () => {

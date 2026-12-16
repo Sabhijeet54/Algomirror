@@ -197,6 +197,8 @@ model User {
   role            Role
   /// Set for a master's sub-admin: the master this staff account works for.
   parentUserId    String?
+  /// Client added by a master's sub-admin: that sub-admin (null = added by the master).
+  createdById     String?
   /// Demo licence: paper trading only (never live). New self sign-ups start in demo.
   demo            Boolean    @default(false)
   /// Master: licences left to give clients (set by admin). Each 2-day / 30-day / custom licence uses 1.
@@ -237,6 +239,7 @@ model User {
   transactions       Transaction[]
 
   @@index([role, status])
+  @@index([createdById])
 
   @@index([licenceExpiresAt])
 }

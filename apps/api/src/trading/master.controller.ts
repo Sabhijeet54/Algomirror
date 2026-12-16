@@ -248,7 +248,7 @@ export class MasterController {
   /** Client picker for "Assign client": active client accounts (search by name / email / mobile). */
   @Get('client-directory')
   clientDirectory(@CurrentUser() user: RequestUser, @Query('search') search?: string, @Query('strategyId') strategyId?: string) {
-    return clientDirectory(this.prisma, search, strategyId, user.id);
+    return clientDirectory(this.prisma, search, strategyId, user.id, user.actorId);
   }
 
   // ------------------------------------------------------------ client licence & strategy access (by master)
@@ -258,6 +258,8 @@ export class MasterController {
     const u = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!u || u.role !== 'FOLLOWER' || u.deletedAt) throw new NotFoundException('Client not found');
     if ((await clientOwner(this.prisma, u)) !== user.id) throw new ForbiddenException('This client is not one of your clients');
+    // A sub-admin works only with the clients they added.
+    if (user.actorId && u.createdById !== user.actorId) throw new ForbiddenException('This client was not added by you');
     return u;
   }
 
@@ -266,6 +268,8 @@ export class MasterController {
   @Post('clients/:userId/licence')
   async clientLicence(@CurrentUser() user: RequestUser, @Param('userId') userId: string, @Body() dto: AssignLicenceDto, @Req() req: Request) {
     const u = await this.myClient(user, userId);
+    // A sub-admin can give only the 2-day or demo licence.
+    if (user.actorId && !isTrialLicence(dto.days, dto.demo)) throw new ForbiddenException('Sub-admins can give only the 2-day or demo licence');
     // The free trial (demo / 2 days) is given only once per client.
     if (isTrialLicence(dto.days, dto.demo) && (await trialUsed(this.prisma, userId))) throw new BadRequestException('This client already had the free trial (demo / 2 days) once — give a 1-month or custom licence.');
     await this.useLicence(user, dto.days, !!dto.demo);
@@ -360,6 +364,7 @@ export class MasterController {
   async createClient(@CurrentUser() user: RequestUser, @Body() dto: MasterClientCreateDto, @Req() req: Request) {
     if (await this.prisma.user.findUnique({ where: { email: dto.email } })) throw new BadRequestException('A user with this email already exists');
     if (dto.licenceDays && isTrialLicence(dto.licenceDays, dto.demo) && (await emailTrialUsed(this.prisma, dto.email))) throw new BadRequestException('This client already had the free trial (demo / 2 days) once — give a 1-month or custom licence.');
+    if (user.actorId && dto.licenceDays && !isTrialLicence(dto.licenceDays, dto.demo)) throw new ForbiddenException('Sub-admins can give only the 2-day or demo licence');
     if (dto.licenceDays) await this.useLicence(user, dto.licenceDays, !!dto.demo);
     const now = new Date();
     const u = await this.prisma.user.create({
@@ -369,6 +374,8 @@ export class MasterController {
         mobile: dto.mobile ?? null,
         role: 'FOLLOWER',
         parentUserId: user.id,
+        // The sub-admin who added this client (null = added by the master).
+        createdById: user.actorId ?? null,
         demo: !!dto.demo,
         brand: await this.masterBrand(user.id),
         passwordHash: await hashPassword(dto.password),
@@ -494,7 +501,9 @@ export class MasterController {
   /** Every client of my strategies (one row per client) with broker status, today's P&L and subscriptions. */
   @Get('clients')
   async clients(@CurrentUser() user: RequestUser) {
-    const subs = await this.prisma.strategyFollower.findMany({
+    // A sub-admin sees only the clients they added, with no broker, licence or P&L.
+    const sub = !!user.actorId;
+    const subsAll = await this.prisma.strategyFollower.findMany({
       where: { strategy: { masterUserId: user.id }, follower: { deletedAt: null } },
       include: {
         strategy: { select: { name: true } },
@@ -503,12 +512,14 @@ export class MasterController {
       },
       orderBy: { createdAt: 'asc' },
     });
+    const ownRows = await this.prisma.user.findMany({ where: { parentUserId: user.id, role: 'FOLLOWER', deletedAt: null, ...(sub ? { createdById: user.actorId } : {}) }, select: { id: true } });
+    const mine = new Set(ownRows.map((o) => o.id));
+    const subs = sub ? subsAll.filter((s) => mine.has(s.followerUserId)) : subsAll;
     const byUser = new Map<string, typeof subs>();
     // A client stays in my list even after all strategies are removed (so they can be re-assigned),
     // and clients I created show up before any strategy is given to them.
     for (const s of subs) byUser.set(s.followerUserId, [...(byUser.get(s.followerUserId) ?? []), s]);
-    const own = await this.prisma.user.findMany({ where: { parentUserId: user.id, role: 'FOLLOWER', deletedAt: null }, select: { id: true } });
-    for (const o of own) if (!byUser.has(o.id)) byUser.set(o.id, []);
+    for (const o of ownRows) if (!byUser.has(o.id)) byUser.set(o.id, []);
     const ids = [...byUser.keys()];
     const [users, accounts] = await Promise.all([
       this.prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, email: true, mobile: true, status: true, licenceExpiresAt: true, licenceDays: true, demo: true } }),
@@ -520,25 +531,38 @@ export class MasterController {
         const f = userById.get(userId)!;
         // Real demat first (the internal paper account is not a broker).
         const account = list.find((x) => x.brokerAccount && x.brokerAccount.broker !== 'MOCK')?.brokerAccount ?? accounts.find((a) => a.userId === userId) ?? null;
-        const day = await this.summary.today(userId, user.id);
+        // Sub-admin: broker, licence and P&L are masked (the master sees them).
+        const day = sub ? null : await this.summary.today(userId, user.id);
         return {
           userId,
           name: f.name,
           email: f.email,
           mobile: f.mobile,
           status: f.status,
-          licenceExpiresAt: f.licenceExpiresAt?.toISOString() ?? null,
-          licenceDays: f.licenceDays,
-          demo: f.demo,
-          licenceStatus: licenceStatus(f.licenceExpiresAt),
-          broker: account ? { ...toBrokerAccountView(account), simulated: this.trading.isSimulated(account) } : null,
-          todayPnl: day.todayPnl,
-          todayTrades: day.strategies.reduce((a, x) => a + x.todayTrades, 0),
+          licenceExpiresAt: sub ? null : (f.licenceExpiresAt?.toISOString() ?? null),
+          licenceDays: sub ? null : f.licenceDays,
+          demo: sub ? false : f.demo,
+          licenceStatus: sub ? 'NONE' : licenceStatus(f.licenceExpiresAt),
+          broker: sub || !account ? null : { ...toBrokerAccountView(account), simulated: this.trading.isSimulated(account) },
+          todayPnl: day?.todayPnl ?? 0,
+          todayTrades: day ? day.strategies.reduce((a, x) => a + x.todayTrades, 0) : 0,
           subscriptions: list.filter((x) => !isRemoved(x)).map((x) => ({ followerId: x.id, strategyId: x.strategyId, strategyName: x.strategy.name, copyStatus: x.copyStatus, allocation: allocationLabel(x) })),
         };
       }),
     );
     return out.sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  /** Counts for the dashboard: my clients in total, and how many were added today and in the last 30 days (a sub-admin: only the clients they added). */
+  @Get('clients-summary')
+  async clientsSummary(@CurrentUser() user: RequestUser) {
+    const where = { parentUserId: user.id, role: 'FOLLOWER' as const, deletedAt: null, ...(user.actorId ? { createdById: user.actorId } : {}) };
+    const [total, addedToday, addedLast30Days] = await Promise.all([
+      this.prisma.user.count({ where }),
+      this.prisma.user.count({ where: { ...where, createdAt: { gte: startOfTradingDayIST() } } }),
+      this.prisma.user.count({ where: { ...where, createdAt: { gte: new Date(Date.now() - 30 * 86_400_000) } } }),
+    ]);
+    return { total, addedToday, addedLast30Days };
   }
 
   /**
@@ -554,6 +578,9 @@ export class MasterController {
     });
     if (!subsAll.length && !(await this.prisma.user.count({ where: { id: userId, parentUserId: user.id } }))) {
       throw new ForbiddenException('This client does not follow any of your strategies');
+    }
+    if (user.actorId && (await this.prisma.user.count({ where: { id: userId, createdById: user.actorId } })) === 0) {
+      throw new ForbiddenException('This client was not added by you');
     }
     const range = q.range ?? 'today';
     const since =
@@ -574,10 +601,10 @@ export class MasterController {
     ]);
     if (!u) throw new NotFoundException('Client not found');
     if (user.actorId) {
-      // Sub-admin panel: profile, licence, broker login and strategies only (no P&L or order history).
+      // Sub-admin panel: profile and strategies only (no licence, broker, P&L or order history).
       return {
-        profile: { ...u, createdAt: u.createdAt.toISOString(), lastLoginAt: u.lastLoginAt?.toISOString() ?? null, licenceAssignedAt: u.licenceAssignedAt?.toISOString() ?? null, licenceExpiresAt: u.licenceExpiresAt?.toISOString() ?? null, licenceStatus: licenceStatus(u.licenceExpiresAt) },
-        brokerAccounts: accounts.map((a) => ({ ...toBrokerAccountView(a), simulated: this.trading.isSimulated(a) })),
+        profile: { id: u.id, name: u.name, email: u.email, mobile: u.mobile, status: u.status, createdAt: u.createdAt.toISOString(), lastLoginAt: u.lastLoginAt?.toISOString() ?? null },
+        brokerAccounts: [],
         strategies: subsAll.filter((s) => !isRemoved(s)).map((s) => toStrategyFollowerView(s)),
       };
     }

@@ -64,10 +64,11 @@ interface NavSection {
 }
 
 /**
- * The only screens a master's sub-admin sees: dashboard, strategies, users & licences, live trades, trade history
- * and their own settings (password). The server enforces the same list (apps/api/src/common/access/sub-admin-access.ts).
+ * The only screens a master's sub-admin sees: dashboard (client counts), strategies, the clients they added, trade
+ * history and their own settings (password). Live trades are not shown. The server enforces the same list
+ * (apps/api/src/common/access/sub-admin-access.ts).
  */
-const SUB_ADMIN_HREFS = new Set(['/dashboard', '/master', '/master/clients', '/master/trades', '/master/history', '/settings']);
+const SUB_ADMIN_HREFS = new Set(['/dashboard', '/master', '/master/clients', '/master/history', '/settings']);
 
 /**
  * Role-based menus. Every item opens its OWN page (no in-page scrolling to #anchors), so each screen shows

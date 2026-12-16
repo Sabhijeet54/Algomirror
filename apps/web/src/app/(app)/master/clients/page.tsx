@@ -45,9 +45,10 @@ export default function MasterClientsPage() {
   const [addOpen, setAddOpen] = useState(false);
   const [del, setDel] = useState<MasterClientRow | null>(null);
   const me = useMe();
-  // A master's sub-admin cannot delete clients.
-  const canDelete = !(me.data as { isSubAdmin?: boolean } | undefined)?.isSubAdmin;
-  const quota = useMasterLicenceQuota();
+  // A master's sub-admin sees only the clients they added: no broker, licence or P&L, and cannot delete clients.
+  const sub = !!(me.data as { isSubAdmin?: boolean } | undefined)?.isSubAdmin;
+  const canDelete = !sub;
+  const quota = useMasterLicenceQuota(!sub);
   const brokers = [...new Set((q.data ?? []).flatMap((c) => (c.broker ? [c.broker.broker] : [])))].sort();
   const rows = (q.data ?? []).filter((c) => {
     const connected = c.broker?.status === 'CONNECTED';
@@ -62,15 +63,19 @@ export default function MasterClientsPage() {
     <>
       <PageHeader
         title="Clients"
-        description="Everyone who follows your strategies. Open a client to see all of their data."
+        description={sub ? 'Clients you added. Open a client to see its profile and strategies.' : 'Everyone who follows your strategies. Open a client to see all of their data.'}
         actions={
           <div className="flex items-center gap-4">
-            <span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary" title="Licences you can still give (set by admin). Demo is free.">
-              Licences left: {quota.data?.remaining ?? '—'}
-            </span>
-            <span className="text-sm">
-              Today&apos;s P&amp;L (all clients): <strong><Pnl value={total} /></strong>
-            </span>
+            {!sub ? (
+              <span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary" title="Licences you can still give (set by admin). Demo is free.">
+                Licences left: {quota.data?.remaining ?? '—'}
+              </span>
+            ) : null}
+            {!sub ? (
+              <span className="text-sm">
+                Today&apos;s P&amp;L (all clients): <strong><Pnl value={total} /></strong>
+              </span>
+            ) : null}
             <Button onClick={() => setAddOpen(true)}>
               <UserPlus /> Create client
             </Button>
@@ -84,16 +89,18 @@ export default function MasterClientsPage() {
               <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input className="pl-8" placeholder="Name, email or mobile" value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
-            <Select className="w-44" value={broker} onChange={(e) => setBroker(e.target.value)} aria-label="Connected broker">
-              <option value="all">All brokers</option>
-              {brokers.map((b) => (
-                <option key={b} value={b}>
-                  {brokerLabel(b)}
-                </option>
-              ))}
-              <option value="CONNECTED">Connected</option>
-              <option value="NONE">Not connected</option>
-            </Select>
+            {!sub ? (
+              <Select className="w-44" value={broker} onChange={(e) => setBroker(e.target.value)} aria-label="Connected broker">
+                <option value="all">All brokers</option>
+                {brokers.map((b) => (
+                  <option key={b} value={b}>
+                    {brokerLabel(b)}
+                  </option>
+                ))}
+                <option value="CONNECTED">Connected</option>
+                <option value="NONE">Not connected</option>
+              </Select>
+            ) : null}
             <Select className="w-36" value={active} onChange={(e) => setActive(e.target.value as typeof active)} aria-label="Active / inactive">
               <option value="all">All clients</option>
               <option value="ACTIVE">Active</option>
@@ -106,19 +113,19 @@ export default function MasterClientsPage() {
                 <TableRow>
                   <TableHead>Client</TableHead>
                   <TableHead>Mobile</TableHead>
-                  <TableHead>Broker</TableHead>
+                  {!sub ? <TableHead>Broker</TableHead> : null}
                   <TableHead>Strategies</TableHead>
-                  <TableHead>Licence</TableHead>
+                  {!sub ? <TableHead>Licence</TableHead> : null}
                   <TableHead>Active</TableHead>
-                  <TableHead className="text-right">Trades today</TableHead>
-                  <TableHead className="text-right">Today P&amp;L</TableHead>
+                  {!sub ? <TableHead className="text-right">Trades today</TableHead> : null}
+                  {!sub ? <TableHead className="text-right">Today P&amp;L</TableHead> : null}
                   <TableHead />
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {rows.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={9} className="py-8 text-center text-sm text-muted-foreground">
+                    <TableCell colSpan={sub ? 5 : 9} className="py-8 text-center text-sm text-muted-foreground">
                       {q.isLoading ? 'Loading…' : q.error ? q.error.message : (q.data ?? []).length ? 'No clients match this filter.' : 'No clients yet — press “Create client”.'}
                     </TableCell>
                   </TableRow>
@@ -132,6 +139,7 @@ export default function MasterClientsPage() {
                         <div className="text-xs text-muted-foreground">{c.email}</div>
                       </TableCell>
                       <TableCell className="whitespace-nowrap">{c.mobile ?? '—'}</TableCell>
+                      {!sub ? (
                       <TableCell>
                         {c.broker ? (
                           <div className="flex flex-col gap-1">
@@ -147,6 +155,7 @@ export default function MasterClientsPage() {
                           <span className="text-muted-foreground">Not connected</span>
                         )}
                       </TableCell>
+                      ) : null}
                       <TableCell className="whitespace-nowrap text-xs">
                         {/* One line, however many strategies (names on hover; the full list is under Strategies / Details). */}
                         {c.subscriptions.length ? (
@@ -160,13 +169,15 @@ export default function MasterClientsPage() {
                           <span className="text-muted-foreground">None</span>
                         )}
                       </TableCell>
-                      <TableCell className="whitespace-nowrap text-xs">
-                        <div className={`font-medium ${LIC_TONE[c.licenceStatus]}`}>
-                          {LIC[c.licenceStatus]}
-                          {c.demo ? <span className="ml-1 rounded bg-amber-100 px-1 text-amber-800">Demo</span> : null}
-                        </div>
-                        {c.licenceExpiresAt ? <div className="text-muted-foreground">till {formatDateTime(c.licenceExpiresAt)}</div> : null}
-                      </TableCell>
+                      {!sub ? (
+                        <TableCell className="whitespace-nowrap text-xs">
+                          <div className={`font-medium ${LIC_TONE[c.licenceStatus]}`}>
+                            {LIC[c.licenceStatus]}
+                            {c.demo ? <span className="ml-1 rounded bg-amber-100 px-1 text-amber-800">Demo</span> : null}
+                          </div>
+                          {c.licenceExpiresAt ? <div className="text-muted-foreground">till {formatDateTime(c.licenceExpiresAt)}</div> : null}
+                        </TableCell>
+                      ) : null}
                       <TableCell>
                         <button
                           type="button"
@@ -184,10 +195,12 @@ export default function MasterClientsPage() {
                           <span className={c.status === 'ACTIVE' ? 'text-success' : 'text-muted-foreground'}>{c.status === 'ACTIVE' ? 'Active' : 'Inactive'}</span>
                         </button>
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">{c.todayTrades}</TableCell>
-                      <TableCell className="text-right font-medium">
-                        <Pnl value={c.todayPnl} />
-                      </TableCell>
+                      {!sub ? <TableCell className="text-right tabular-nums">{c.todayTrades}</TableCell> : null}
+                      {!sub ? (
+                        <TableCell className="text-right font-medium">
+                          <Pnl value={c.todayPnl} />
+                        </TableCell>
+                      ) : null}
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1">
                           <Button size="sm" variant="outline" className="h-7 px-2 text-xs" title="Assign / edit licence" onClick={() => setLic(c)}>
@@ -216,6 +229,7 @@ export default function MasterClientsPage() {
       </Card>
       <LicenceDialog
         scope="master"
+        trialOnly={sub}
         user={lic ? { id: lic.userId, name: lic.name, mobile: lic.mobile, licenceDays: lic.licenceDays ?? null, licenceExpiresAt: lic.licenceExpiresAt, demo: lic.demo } : null}
         onClose={() => setLic(null)}
       />

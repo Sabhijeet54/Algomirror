@@ -51,11 +51,11 @@ function useAssignableRoles(): RoleValue[] {
   return me?.role === 'ADMIN' ? ['FOLLOWER', 'MASTER', 'SUB_ADMIN', 'ADMIN'] : ['FOLLOWER', 'MASTER'];
 }
 
-function LicencePicker({ id, plan, custom, onPlan, onCustom, allowNone, allowDemo = true, allowCustom = true, allowTrial = true }: { id: string; plan: string; custom: string; onPlan: (v: string) => void; onCustom: (v: string) => void; allowNone?: boolean; allowDemo?: boolean; allowCustom?: boolean; allowTrial?: boolean }) {
+function LicencePicker({ id, plan, custom, onPlan, onCustom, allowNone, allowDemo = true, allowCustom = true, allowTrial = true, trialOnly = false }: { id: string; plan: string; custom: string; onPlan: (v: string) => void; onCustom: (v: string) => void; allowNone?: boolean; allowDemo?: boolean; allowCustom?: boolean; allowTrial?: boolean; trialOnly?: boolean }) {
   return (
     <div className="grid grid-cols-[1fr_auto] items-end gap-2">
       <Select id={id} value={plan} onChange={(e) => onPlan(e.target.value)}>
-        {LICENCE_PLANS.filter((p) => allowTrial || p.value !== '2').map((p) => (
+        {LICENCE_PLANS.filter((p) => (allowTrial || p.value !== '2') && (!trialOnly || p.value === '2')).map((p) => (
           <option key={p.value} value={p.value}>
             {p.label}
           </option>
@@ -237,20 +237,22 @@ export function LicenceHistoryList({ rows, loading }: { rows: LicenceHistoryItem
   );
 }
 
-export function LicenceDialog({ user, onClose, scope = 'admin' }: { user: (Pick<AdminUserListItem, 'id' | 'name' | 'mobile' | 'licenceDays' | 'licenceExpiresAt'> & { demo?: boolean; role?: string }) | null; onClose: () => void; scope?: StaffScope }) {
+/** `trialOnly` (a master's sub-admin): only the 2-day or demo licence; the client's current licence is not shown. */
+export function LicenceDialog({ user, onClose, scope = 'admin', trialOnly = false }: { user: (Pick<AdminUserListItem, 'id' | 'name' | 'mobile' | 'licenceDays' | 'licenceExpiresAt'> & { demo?: boolean; role?: string }) | null; onClose: () => void; scope?: StaffScope; trialOnly?: boolean }) {
   const adminM = useAdminUserMutations();
   const masterM = useMasterLicenceMutations();
   const { licence, revoke } = scope === 'admin' ? adminM : masterM;
-  const quota = useMasterLicenceQuota(scope === 'master');
+  const quota = useMasterLicenceQuota(scope === 'master' && !trialOnly);
   const [plan, setPlan] = useState('30');
   const [custom, setCustom] = useState('');
   const [extend, setExtend] = useState(true);
   const [confirmRevoke, setConfirmRevoke] = useState(false);
-  const history = useLicenceHistory(scope, user?.id ?? null);
+  const history = useLicenceHistory(scope, trialOnly ? null : (user?.id ?? null));
   useEffect(() => {
     setConfirmRevoke(false);
     if (user) {
-      if (user.demo) { setPlan('demo'); setCustom(String(user.licenceDays ?? 7)); }
+      if (trialOnly) { setPlan(user.demo ? 'demo' : '2'); setCustom(user.demo ? String(user.licenceDays ?? 7) : ''); }
+      else if (user.demo) { setPlan('demo'); setCustom(String(user.licenceDays ?? 7)); }
       else if (user.licenceDays === 2 || user.licenceDays === 30) { setPlan(String(user.licenceDays)); setCustom(''); }
       else { setPlan('custom'); setCustom(String(user.licenceDays ?? 30)); }
       setExtend(true);
@@ -274,24 +276,24 @@ export function LicenceDialog({ user, onClose, scope = 'admin' }: { user: (Pick<
           <DialogDescription>
             <span className="font-medium text-foreground">{user?.name}</span> {user?.mobile ? `· ${user.mobile}` : ''}
             <br />
-            {user?.licenceExpiresAt ? `${running ? 'Valid till' : 'Expired on'} ${formatDateTime(user.licenceExpiresAt)}` : 'No licence assigned yet.'}
+            {trialOnly ? null : user?.licenceExpiresAt ? `${running ? 'Valid till' : 'Expired on'} ${formatDateTime(user.licenceExpiresAt)}` : 'No licence assigned yet.'}
           </DialogDescription>
         </DialogHeader>
         <F id="lic-plan" label="Select licence">
-          <LicencePicker id="lic-plan" plan={plan} custom={custom} onPlan={setPlan} onCustom={setCustom} allowDemo={user?.role !== 'MASTER'} allowCustom={scope === 'admin' || !!quota.data?.customAllowed} allowTrial={!trialUsed} />
+          <LicencePicker id="lic-plan" plan={plan} custom={custom} onPlan={setPlan} onCustom={setCustom} allowDemo={user?.role !== 'MASTER'} allowCustom={!trialOnly && (scope === 'admin' || !!quota.data?.customAllowed)} allowTrial={!trialUsed} trialOnly={trialOnly} />
           {trialUsed ? <p className="text-xs text-warning">Free trial (demo / 2 days) already given to this client once — only paid licences now.</p> : null}
-          {scope === 'master' && quota.data ? <p className="text-xs text-muted-foreground">Licences left in your limit: <strong>{quota.data.remaining}</strong> (demo and 2 days are free)</p> : null}
+          {scope === 'master' && !trialOnly && quota.data ? <p className="text-xs text-muted-foreground">Licences left in your limit: <strong>{quota.data.remaining}</strong> (demo and 2 days are free)</p> : null}
           {plan === 'demo' ? <p className="text-xs text-muted-foreground">Demo: the client can only paper trade — switching to live is blocked.</p> : null}
           <p className="text-xs text-muted-foreground">The licence runs till 11:59 pm IST on its last day.</p>
         </F>
-        {running ? (
+        {running && !trialOnly ? (
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" className="size-4" checked={extend} onChange={(e) => setExtend(e.target.checked)} />
             Add to the current licence (otherwise start fresh from today)
           </label>
         ) : null}
         <DialogFooter className="gap-2">
-          {running ? (
+          {running && !trialOnly ? (
             // Two clicks: a stray click on Revoke used to end the licence at once.
             <Button
               variant={confirmRevoke ? 'destructive' : 'ghost'}

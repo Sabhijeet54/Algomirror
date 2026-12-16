@@ -6,6 +6,7 @@ import { Suspense } from 'react';
 import { BrokerCallbackNotice } from '@/components/broker-connect';
 import { ClientDashboard } from '@/components/client-dashboard';
 import { MasterDashboard } from '@/components/master-dashboard';
+import { SubAdminDashboard } from '@/components/sub-admin-dashboard';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { useMe } from '@/lib/queries';
@@ -34,7 +35,8 @@ export default function DashboardPage() {
       />
 
       {user.role === 'FOLLOWER' ? <ClientDashboard /> : null}
-      {user.role === 'MASTER' ? <MasterDashboard /> : null}
+      {user.role === 'MASTER' && (user as { isSubAdmin?: boolean }).isSubAdmin ? <SubAdminDashboard /> : null}
+      {user.role === 'MASTER' && !(user as { isSubAdmin?: boolean }).isSubAdmin ? <MasterDashboard /> : null}
 
     </>
   );

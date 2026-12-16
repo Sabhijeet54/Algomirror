@@ -373,12 +373,15 @@ export function StrategiesCard({
   selectedId,
   onSelect,
   onEdit,
+  canManage = true,
 }: {
   list: StrategyView[];
   loading: boolean;
   selectedId?: string;
   onSelect: (id: string) => void;
   onEdit: (s: StrategyView) => void;
+  /** False for a sub-admin: no exit-all and no delete. */
+  canManage?: boolean;
 }) {
   const status = useStrategyStatus();
   const exitAll = useExitStrategy();
@@ -435,9 +438,11 @@ export function StrategiesCard({
                       <Button size="sm" variant="ghost" title="Edit" onClick={() => onEdit(s)}>
                         <Pencil />
                       </Button>
-                      <Button size="sm" variant="ghost" title="Exit all client positions" onClick={() => setExitTarget(s)}>
-                        <LogOut />
-                      </Button>
+                      {canManage ? (
+                        <Button size="sm" variant="ghost" title="Exit all client positions" onClick={() => setExitTarget(s)}>
+                          <LogOut />
+                        </Button>
+                      ) : null}
                       {s.status === 'ACTIVE' ? (
                         <Button size="sm" variant="outline" disabled={status.isPending} onClick={() => status.mutate({ id: s.id, status: 'PAUSED' }, { onError: (e) => toast.error(e.message) })}>
                           <Pause /> Pause
@@ -448,19 +453,21 @@ export function StrategiesCard({
                         </Button>
                       )}
                       {/* Soft delete: archived strategies are hidden from the master and their clients; the history is kept. */}
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="text-destructive"
-                        title="Delete strategy"
-                        disabled={status.isPending}
-                        onClick={() => {
-                          if (window.confirm(`Delete "${s.name}"? It will be hidden from you and your clients. Its history is kept.`))
-                            status.mutate({ id: s.id, status: 'ARCHIVED' }, { onError: (e) => toast.error(e.message) });
-                        }}
-                      >
-                        <Trash2 />
-                      </Button>
+                      {canManage ? (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="text-destructive"
+                          title="Delete strategy"
+                          disabled={status.isPending}
+                          onClick={() => {
+                            if (window.confirm(`Delete "${s.name}"? It will be hidden from you and your clients. Its history is kept.`))
+                              status.mutate({ id: s.id, status: 'ARCHIVED' }, { onError: (e) => toast.error(e.message) });
+                          }}
+                        >
+                          <Trash2 />
+                        </Button>
+                      ) : null}
                     </div>
                   </TableCell>
                 </TableRow>

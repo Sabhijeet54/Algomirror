@@ -5,13 +5,15 @@ import { isRemoved } from './follower-access';
  * Active client (FOLLOWER) accounts for the "Assign client" picker — name, email, mobile and whether the client
  * already has `strategyId`. Never returns secrets.
  */
-export async function clientDirectory(prisma: PrismaClient, search?: string, strategyId?: string, masterUserId?: string) {
+export async function clientDirectory(prisma: PrismaClient, search?: string, strategyId?: string, masterUserId?: string, subAdminId?: string) {
   const q = search?.trim().slice(0, 100);
   const users = await prisma.user.findMany({
     where: {
       role: 'FOLLOWER',
       status: 'ACTIVE',
       ...(masterUserId ? { AND: [masterScope(masterUserId)] } : {}),
+      // A sub-admin picks only from the clients they added.
+      ...(subAdminId ? { createdById: subAdminId } : {}),
       ...(q
         ? { OR: [{ name: { contains: q, mode: 'insensitive' } }, { email: { contains: q, mode: 'insensitive' } }, { mobile: { contains: q } }] }
         : {}),

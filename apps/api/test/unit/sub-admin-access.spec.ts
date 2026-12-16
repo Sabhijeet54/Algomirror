@@ -11,6 +11,14 @@ describe('sub-admin feature access', () => {
     expect(subAdminMayAccess('POST', '/master/clients/abc123/strategies/s1')).toBe(true);
     expect(subAdminMayAccess('GET', '/master/trades')).toBe(true);
     expect(subAdminMayAccess('GET', '/master/signals')).toBe(true);
+    expect(subAdminMayAccess('GET', '/master/clients-summary')).toBe(true);
+  });
+
+  it('hides live trades, broker, licence view and quota from the sub-admin', () => {
+    expect(subAdminMayAccess('GET', '/master/live')).toBe(false);
+    expect(subAdminMayAccess('GET', '/master/clients/abc123/licence-history')).toBe(false);
+    expect(subAdminMayAccess('POST', '/master/clients/abc123/licence/revoke')).toBe(false);
+    expect(subAdminMayAccess('GET', '/master/licence-quota')).toBe(false);
   });
 
   it('refuses everything else under /master', () => {

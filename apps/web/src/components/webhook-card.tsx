@@ -188,7 +188,9 @@ function AlertBuilder({ strategy, name, onRemove }: { strategy: StrategyView; na
     const t = Number(target);
     const sl = Number(stoploss);
     // {{close}} = the chart price when the alert fires (spot / index) → ATM strike.
-    return `{"action":"${action}","exchange":"${segment}","underlying":"${script.trim().toUpperCase()}","option":"${optionSide}","strike":"${strike}","expiry":"${expiry}","lots":${lots},"spot":{{close}}${t > 0 ? `,"targetPoints":${t}` : ''}${sl > 0 ? `,"stoplossPoints":${sl}` : ''}}`;
+    // Fixed CE / PE: a SELL signal closes that option (the parser reads onSell only from this builder).
+    const onSell = optionSide === 'AUTO' ? '' : ',"onSell":"close"';
+    return `{"action":"${action}","exchange":"${segment}","underlying":"${script.trim().toUpperCase()}","option":"${optionSide}","strike":"${strike}","expiry":"${expiry}","lots":${lots},"spot":{{close}}${t > 0 ? `,"targetPoints":${t}` : ''}${sl > 0 ? `,"stoplossPoints":${sl}` : ''}${onSell}}`;
   };
   const messages = useMemo(
     () =>

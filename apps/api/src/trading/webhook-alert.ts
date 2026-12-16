@@ -33,6 +33,8 @@ export interface AlertInput {
   targetPct?: unknown;
   stoplossPct?: unknown;
   trailPoints?: unknown;
+  /** "close": with a fixed CE / PE, a SELL closes that option (sent by the alert builder). */
+  onSell?: unknown;
 }
 
 export interface ParsedAlert {
@@ -127,8 +129,9 @@ export function parseAlert(input: AlertInput): ParsedAlert {
     flipExit = action === 'BUY' ? 'PE' : 'CE';
     action = 'BUY';
   }
-  // Fixed CE / PE on an underlying (not AUTO): BUY buys that option, SELL closes it instead of shorting it.
-  if (!auto && (option === 'CE' || option === 'PE') && action === 'SELL' && underlying && !symbol) action = 'EXIT';
+  // Alert builder with a fixed CE / PE ("onSell":"close"): BUY buys that option, SELL closes it instead of shorting it.
+  // Without the flag a SELL stays a SELL (automation's short legs open short options).
+  if (!auto && (option === 'CE' || option === 'PE') && action === 'SELL' && underlying && !symbol && str(input.onSell).toLowerCase() === 'close') action = 'EXIT';
 
   let exchange = str(input.exchange).toUpperCase();
   if (exchange && !EXCHANGES.has(exchange)) throw new AlertError(`Unknown exchange "${exchange}".`);
