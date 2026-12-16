@@ -42,6 +42,12 @@ describe('signal → option (AUTO) and ITM / OTM', () => {
     expect(() => parseAlert({ action: 'BUY', option: 'AUTO', symbol: 'SBIN' })).toThrow(/underlying/);
   });
 
+  it('fixed CE / PE: BUY buys it, SELL closes it (not a short)', () => {
+    expect(parseAlert({ action: 'long', underlying: 'NIFTY', option: 'CE', strike: 'ATM' })).toMatchObject({ action: 'BUY', option: 'CE' });
+    expect(parseAlert({ action: 'short', underlying: 'NIFTY', option: 'CE', strike: 'ATM' })).toMatchObject({ action: 'EXIT', option: 'CE', underlying: 'NIFTY' });
+    expect(parseAlert({ action: 'SELL', underlying: 'NIFTY', option: 'PE', strike: 'ATM' })).toMatchObject({ action: 'EXIT', option: 'PE' });
+  });
+
   it('ITM is below ATM for calls and above for puts', () => {
     expect(parseAlert({ action: 'BUY', underlying: 'NIFTY', option: 'CE', strike: 'ITM1' }).strike).toEqual({ atmOffset: -1 });
     expect(parseAlert({ action: 'BUY', underlying: 'NIFTY', option: 'CE', strike: 'OTM2' }).strike).toEqual({ atmOffset: 2 });

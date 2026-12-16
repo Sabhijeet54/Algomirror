@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Copy, Power, RefreshCw, Webhook } from 'lucide-react';
+import { Copy, Plus, Power, RefreshCw, Trash2, Webhook } from 'lucide-react';
 import { toast } from 'sonner';
 import type { StrategyView } from '@ctp/types';
 import { Badge } from '@/components/ui/badge';
@@ -91,7 +91,7 @@ export function WebhookCard({ strategy }: { strategy: StrategyView }) {
           </div>
         ) : null}
 
-        {info?.enabled ? <AlertBuilder strategy={strategy} /> : <p className="text-sm text-muted-foreground">Turn the webhook on to build the TradingView alert.</p>}
+        {info?.enabled ? <AlertBuilders strategy={strategy} /> : <p className="text-sm text-muted-foreground">Turn the webhook on to build the TradingView alert.</p>}
 
         <div>
           <Button size="sm" variant="link" className="px-0" onClick={() => setShowHelp((v) => !v)}>
@@ -131,14 +131,50 @@ const SEGMENTS: { id: FnoExchange; label: string }[] = [
   { id: 'MCX', label: 'MCX' },
 ];
 const STRIKES = ['ITM3', 'ITM2', 'ITM1', 'ATM', 'OTM1', 'OTM2', 'OTM3'];
+/** AUTO: the signal picks the option (BUY → CE, SELL → PE). CE / PE: that option is always traded. */
+type OptionSide = 'AUTO' | 'CE' | 'PE';
+const OPTION_SIDES: { id: OptionSide; label: string }[] = [
+  { id: 'AUTO', label: 'From signal: BUY → CE, SELL → PE' },
+  { id: 'CE', label: 'CE only (BUY buys, SELL closes)' },
+  { id: 'PE', label: 'PE only (BUY buys, SELL closes)' },
+];
+
+/** The strategy can carry several alerts (A1, A2 …), each with its own script, strike, lots and target / stop loss. */
+function AlertBuilders({ strategy }: { strategy: StrategyView }) {
+  const [ids, setIds] = useState<number[]>([1]);
+  const [nextId, setNextId] = useState(2);
+  return (
+    <div className="space-y-4">
+      {ids.map((id, i) => (
+        <AlertBuilder
+          key={id}
+          strategy={strategy}
+          name={`A${i + 1}`}
+          onRemove={ids.length > 1 ? () => setIds((xs) => xs.filter((x) => x !== id)) : undefined}
+        />
+      ))}
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => {
+          setIds((xs) => [...xs, nextId]);
+          setNextId((n) => n + 1);
+        }}
+      >
+        <Plus /> Add alert
+      </Button>
+    </div>
+  );
+}
 
 /**
  * Builds the TradingView alert message for this strategy: the signal on the spot / index chart decides the option —
- * BUY → call, SELL → put — and the strike, expiry, lots and target / stop loss come from here.
+ * BUY → call, SELL → put — or the fixed CE / PE is traded. Strike, expiry, lots and target / stop loss come from here.
  */
-function AlertBuilder({ strategy }: { strategy: StrategyView }) {
+function AlertBuilder({ strategy, name, onRemove }: { strategy: StrategyView; name: string; onRemove?: () => void }) {
   const [segment, setSegment] = useState<FnoExchange>('NFO');
   const [script, setScript] = useState('NIFTY');
+  const [optionSide, setOptionSide] = useState<OptionSide>('AUTO');
   const [expiry, setExpiry] = useState<'nearest' | 'next' | 'monthly'>('nearest');
   const [strike, setStrike] = useState('ATM');
   const [lots, setLots] = useState(1);
@@ -152,28 +188,38 @@ function AlertBuilder({ strategy }: { strategy: StrategyView }) {
     const t = Number(target);
     const sl = Number(stoploss);
     // {{close}} = the chart price when the alert fires (spot / index) → ATM strike.
-    return `{"action":"${action}","exchange":"${segment}","underlying":"${script.trim().toUpperCase()}","option":"AUTO","strike":"${strike}","expiry":"${expiry}","lots":${lots},"spot":{{close}}${t > 0 ? `,"targetPoints":${t}` : ''}${sl > 0 ? `,"stoplossPoints":${sl}` : ''}}`;
+    return `{"action":"${action}","exchange":"${segment}","underlying":"${script.trim().toUpperCase()}","option":"${optionSide}","strike":"${strike}","expiry":"${expiry}","lots":${lots},"spot":{{close}}${t > 0 ? `,"targetPoints":${t}` : ''}${sl > 0 ? `,"stoplossPoints":${sl}` : ''}}`;
   };
   const messages = useMemo(
     () =>
       source === 'strategy'
         ? [{ title: 'Alert message (one alert on the strategy)', json: message('{{strategy.market_position}}') }]
         : [
-            { title: 'BUY alert message → buys a CALL', json: message('BUY') },
-            { title: 'SELL alert message → buys a PUT', json: message('SELL') },
+            { title: optionSide === 'PE' ? 'BUY alert message → buys the PUT' : 'BUY alert message → buys a CALL', json: message('BUY') },
+            { title: optionSide === 'CE' ? 'SELL alert message → closes the CALL' : optionSide === 'PE' ? 'SELL alert message → closes the PUT' : 'SELL alert message → buys a PUT', json: message('SELL') },
           ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [source, segment, script, expiry, strike, lots, target, stoploss],
+    [source, optionSide, segment, script, expiry, strike, lots, target, stoploss],
   );
 
   return (
     <div className="space-y-4 rounded-md border p-3">
-      <div>
-        <div className="text-sm font-medium">Alert builder · {strategy.name}</div>
-        <p className="text-xs text-muted-foreground">
-          Put the alert on the spot / index chart. A BUY signal buys a CALL, a SELL signal buys a PUT — the open option on the other side is closed first. Strike is
-          picked from the chart price when the alert fires.
-        </p>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <div className="text-sm font-medium">Alert builder · {strategy.name} · {name}</div>
+          <p className="text-xs text-muted-foreground">
+            Put the alert on the spot / index chart.{' '}
+            {optionSide === 'AUTO'
+              ? 'A BUY signal buys a CALL, a SELL signal buys a PUT — the open option on the other side is closed first.'
+              : `A BUY signal buys the ${optionSide === 'CE' ? 'CALL' : 'PUT'}, a SELL signal closes it.`}{' '}
+            Strike is picked from the chart price when the alert fires.
+          </p>
+        </div>
+        {onRemove ? (
+          <Button size="sm" variant="ghost" onClick={onRemove} aria-label={`Remove ${name}`}>
+            <Trash2 /> Remove
+          </Button>
+        ) : null}
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <BField label="Segment">
@@ -186,8 +232,8 @@ function AlertBuilder({ strategy }: { strategy: StrategyView }) {
           </Select>
         </BField>
         <BField label="Script" hint={lotSize ? `Lot size ${lotSize}` : 'Type to search, e.g. NIFTY, BANKNIFTY, RELIANCE'}>
-          <Input list="tv-scripts" value={script} onChange={(e) => setScript(e.target.value.toUpperCase())} placeholder="NIFTY" />
-          <datalist id="tv-scripts">
+          <Input list={`tv-scripts-${name}`} value={script} onChange={(e) => setScript(e.target.value.toUpperCase())} placeholder="NIFTY" />
+          <datalist id={`tv-scripts-${name}`}>
             {(scripts.data ?? []).map((s) => (
               <option key={s.name} value={s.name} />
             ))}
@@ -201,7 +247,13 @@ function AlertBuilder({ strategy }: { strategy: StrategyView }) {
           </Select>
         </BField>
         <BField label="Call / Put">
-          <Input value="From signal: BUY → CE, SELL → PE" readOnly disabled />
+          <Select value={optionSide} onChange={(e) => setOptionSide(e.target.value as OptionSide)}>
+            {OPTION_SIDES.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </Select>
         </BField>
         <BField label="Strike">
           <Select value={strike} onChange={(e) => setStrike(e.target.value)}>

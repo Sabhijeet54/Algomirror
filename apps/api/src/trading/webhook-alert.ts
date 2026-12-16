@@ -127,6 +127,8 @@ export function parseAlert(input: AlertInput): ParsedAlert {
     flipExit = action === 'BUY' ? 'PE' : 'CE';
     action = 'BUY';
   }
+  // Fixed CE / PE on an underlying (not AUTO): BUY buys that option, SELL closes it instead of shorting it.
+  if (!auto && (option === 'CE' || option === 'PE') && action === 'SELL' && underlying && !symbol) action = 'EXIT';
 
   let exchange = str(input.exchange).toUpperCase();
   if (exchange && !EXCHANGES.has(exchange)) throw new AlertError(`Unknown exchange "${exchange}".`);
