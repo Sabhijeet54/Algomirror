@@ -2,10 +2,12 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { playCandles } from '@/lib/candles';
+import { usePolish } from '@/lib/polish';
 import { useLogin } from '@/lib/queries';
 import { safeNext } from './safe-next';
 
@@ -15,6 +17,18 @@ export function LoginForm({ portal = 'client' }: { portal?: 'client' | 'staff' }
   const login = useLogin();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const polish = usePolish();
+  const formRef = useRef<HTMLFormElement>(null);
+  const btnWrapRef = useRef<HTMLDivElement>(null);
+  // Motion follows the real server answer only: a rejected login falls, an accepted one rises. Nothing is simulated.
+  useEffect(() => {
+    if (!polish || !btnWrapRef.current) return;
+    if (login.isError) {
+      formRef.current?.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 360, easing: 'cubic-bezier(.22,1,.36,1)' });
+      return playCandles(btnWrapRef.current, 'down', '#e5484d');
+    }
+    if (login.isSuccess) return playCandles(btnWrapRef.current, 'up', '#16a34a');
+  }, [login.status, polish]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,7 +45,7 @@ export function LoginForm({ portal = 'client' }: { portal?: 'client' | 'staff' }
   };
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-4" noValidate>
+    <form ref={formRef} onSubmit={onSubmit} className="grid gap-4" noValidate>
       <div className="grid gap-2">
         <Label htmlFor="email">Email</Label>
         <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -67,9 +81,11 @@ export function LoginForm({ portal = 'client' }: { portal?: 'client' | 'staff' }
           ) : null}
         </p>
       ) : null}
-      <Button type="submit" disabled={login.isPending || !email || !password}>
-        {login.isPending ? 'Signing in…' : 'Sign in'}
-      </Button>
+      <div ref={btnWrapRef} className="relative">
+        <Button type="submit" className="w-full" disabled={login.isPending || !email || !password}>
+          {login.isPending ? 'Signing in…' : 'Sign in'}
+        </Button>
+      </div>
     </form>
   );
 }

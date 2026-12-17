@@ -31,4 +31,15 @@ describe('sub-admin feature access', () => {
     expect(subAdminMayAccess('POST', '/master/orders')).toBe(false);
     expect(subAdminMayAccess('GET', '/master/clients/abc123/strategies/extra')).toBe(false);
   });
+
+  it('follows the screens the master switched on for a sub-admin', () => {
+    const viewOnly = ['dashboard', 'trades'];
+    expect(subAdminMayAccess('GET', '/master/trades', viewOnly)).toBe(true);
+    expect(subAdminMayAccess('GET', '/master/clients', viewOnly)).toBe(false);
+    expect(subAdminMayAccess('GET', '/master/strategies', viewOnly)).toBe(false);
+    expect(subAdminMayAccess('PATCH', '/master/signals/abc123', viewOnly)).toBe(false);
+    expect(subAdminMayAccess('PATCH', '/master/signals/abc123', ['trades', 'trades_edit'])).toBe(true);
+    expect(subAdminMayAccess('DELETE', '/master/signals/abc123', ['trades', 'trades_edit'])).toBe(true);
+    expect(subAdminMayAccess('DELETE', '/master/signals/abc123', ['trades'])).toBe(false);
+  });
 });

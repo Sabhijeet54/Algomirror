@@ -12,16 +12,29 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { formatDateTime } from '@/lib/format';
-import { useSubAdminMutations, useSubAdmins } from '@/lib/trading';
+import { SUB_ADMIN_SCREEN_OPTIONS, type SubAdminRow, useSubAdminMutations, useSubAdmins } from '@/lib/trading';
 
 const EMPTY = { name: '', email: '', mobile: '', password: '' };
 
 /** Master's sub-admins: staff who log in on the master login page and work inside this master workspace. */
 export default function SubAdminsPage() {
   const q = useSubAdmins();
-  const { create, setStatus } = useSubAdminMutations();
+  const { create, setStatus, setScreens } = useSubAdminMutations();
   const [open, setOpen] = useState(false);
   const [f, setF] = useState(EMPTY);
+  const [editing, setEditing] = useState<SubAdminRow | null>(null);
+  const [screens, setScreenList] = useState<string[]>([]);
+  const openEdit = (r: SubAdminRow) => {
+    setEditing(r);
+    setScreenList(r.subAdminScreens ?? []);
+  };
+  const saveScreens = () => {
+    if (!editing) return;
+    setScreens.mutate(
+      { id: editing.id, screens },
+      { onSuccess: () => (toast.success('Permissions saved'), setEditing(null)), onError: (err) => toast.error(err.message) },
+    );
+  };
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     create.mutate(
@@ -50,13 +63,14 @@ export default function SubAdminsPage() {
               <TableHead>Mobile</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Last login</TableHead>
+              <TableHead>Screens</TableHead>
               <TableHead className="text-right">Action</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {!rows.length ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-8 text-center text-sm text-muted-foreground">
+                <TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">
                   {q.isLoading ? 'Loading…' : q.error ? q.error.message : 'No sub-admins yet.'}
                 </TableCell>
               </TableRow>
@@ -70,7 +84,14 @@ export default function SubAdminsPage() {
                     <StatusBadge value={r.status} />
                   </TableCell>
                   <TableCell className="text-muted-foreground">{r.lastLoginAt ? formatDateTime(r.lastLoginAt) : 'Never'}</TableCell>
+                  <TableCell className="text-xs text-muted-foreground">
+                    {SUB_ADMIN_SCREEN_OPTIONS.filter((o) => (r.subAdminScreens ?? []).includes(o.key)).map((o) => o.label).join(', ') || 'None'}
+                  </TableCell>
                   <TableCell className="text-right">
+                    <div className="flex justify-end gap-1.5">
+                    <Button size="sm" variant="outline" onClick={() => openEdit(r)}>
+                      Edit
+                    </Button>
                     <Button
                       size="sm"
                       variant="outline"
@@ -84,6 +105,7 @@ export default function SubAdminsPage() {
                     >
                       {r.status === 'ACTIVE' ? 'Disable' : 'Enable'}
                     </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))
@@ -91,6 +113,38 @@ export default function SubAdminsPage() {
           </TableBody>
         </Table>
       </Card>
+      <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Permissions · {editing?.name}</DialogTitle>
+            <DialogDescription>Tick the screens this sub-admin may use. Changes apply on their next page load.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            {SUB_ADMIN_SCREEN_OPTIONS.map((o) => (
+              <label key={o.key} className="flex cursor-pointer items-start gap-3 rounded-md border p-3">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 size-4"
+                  checked={screens.includes(o.key)}
+                  onChange={(e) => setScreenList((cur) => (e.target.checked ? [...cur.filter((x) => x !== o.key), o.key] : cur.filter((x) => x !== o.key)))}
+                />
+                <span>
+                  <span className="block text-sm font-medium">{o.label}</span>
+                  <span className="block text-xs text-muted-foreground">{o.hint}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setEditing(null)}>
+              Cancel
+            </Button>
+            <Button type="button" disabled={setScreens.isPending} onClick={saveScreens}>
+              {setScreens.isPending ? 'Saving…' : 'Save permissions'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">
           <form onSubmit={submit} className="grid gap-4">

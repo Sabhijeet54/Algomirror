@@ -159,3 +159,13 @@
   .fox-tiles > * :where(.text-muted-foreground) {
     color: color-mix(in oklab, var(--ink) 65%, transparent);
   }
+
+
+/* ---- Polish look (html[data-polish="1"] only). Remove this block to get the old look back. ---- */
+@keyframes empty-draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+html[data-polish='1'] header.sticky { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--card); }
+html[data-polish='1'] [class*='rounded-2xl'] { border-radius: 12px; }
+html[data-polish='1'] [class*='shadow-[0_20px_60px'] { box-shadow: none; }
+html[data-polish='1'] [class*='shadow-[0_1px_2px'] { box-shadow: none; }
+html[data-polish='1'] .shadow-lg { box-shadow: 0 1px 0 rgba(29, 27, 44, 0.06); }
+@media (prefers-reduced-motion: reduce) { html[data-polish='1'] .empty-draw-off, html[data-polish='1'] svg path[style*='empty-draw'] { animation: none !important; stroke-dashoffset: 0; } }

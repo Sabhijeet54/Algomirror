@@ -1,10 +1,11 @@
 'use client';
 
-import { Download, Pencil, RefreshCw, RotateCcw, Target, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Download, MoreVertical, Pencil, RefreshCw, RotateCcw, Target, Trash2 } from 'lucide-react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ExitButton, Pnl } from '@/components/live-account';
 import { PageHeader } from '@/components/page-header';
+import { EmptyLine } from '@/components/empty-line';
 import { REASON, TpSlDialog } from '@/components/signal-desk';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -188,7 +189,11 @@ function PerformanceCard({ rows, mult }: { rows: Row[]; mult: number }) {
 
 export function SignalHistory({ scope }: { scope: 'admin' | 'master' }) {
   // A master's sub-admin sees no P&L (trade history without profit / loss, totals or PNL export).
-  const sub = !!(useMe().data as { isSubAdmin?: boolean } | undefined)?.isSubAdmin;
+  const me = useMe().data as { isSubAdmin?: boolean; subAdminScreens?: string[] } | undefined;
+  const sub = !!me?.isSubAdmin;
+  // Trade actions (edit, delete, TP/SL, square off): the master's own panel, or a sub-admin with the trades_edit screen.
+  const canEdit = !sub || !!me?.subAdminScreens?.includes('trades_edit');
+  const [openRow, setOpenRow] = useState<string | null>(null);
   const defaults = { from: istDate(), to: istDate(), strategyIds: [] as string[], status: 'all' as 'all' | 'open' | 'closed' };
   // Filters apply as soon as they change (no separate "Filter" click). A cleared date falls back to today.
   const [draft, setDraft] = useState(defaults);
@@ -320,108 +325,112 @@ export function SignalHistory({ scope }: { scope: 'admin' | 'master' }) {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Strategy</TableHead>
+                  <TableHead className="whitespace-nowrap">Entry time</TableHead>
+                  <TableHead className="whitespace-nowrap">Exit time</TableHead>
                   <TableHead>Script</TableHead>
-                  <TableHead>Execution date</TableHead>
+                  <TableHead>Strategy</TableHead>
                   <TableHead>Side</TableHead>
                   <TableHead className="text-right">Qty</TableHead>
-                  <TableHead className="text-right">Entry</TableHead>
-                  <TableHead>Entry time</TableHead>
-                  <TableHead className="text-right">Exit</TableHead>
-                  <TableHead>Exit time</TableHead>
-                  <TableHead>TP / SL</TableHead>
-                  <TableHead>Status</TableHead>
                   <TableHead className="text-right">LTP</TableHead>
-                  {!sub ? <TableHead className="text-right">PNL</TableHead> : null}
-                  {!sub ? <TableHead className="text-right">Actions</TableHead> : null}
+                  <TableHead className="text-right">Entry</TableHead>
+                  <TableHead className="text-right">Exit</TableHead>
+                  {!sub ? <TableHead className="text-right">Total P&amp;L</TableHead> : null}
+                  <TableHead className="w-10 text-right"><span className="sr-only">More details</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {view.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={sub ? 12 : 14} className="py-8 text-center text-sm text-muted-foreground">
-                      {q.isLoading ? 'Loading…' : q.error ? q.error.message : 'No signals in this period'}
+                    <TableCell colSpan={sub ? 10 : 11} className="py-8 text-center text-sm text-muted-foreground">
+                      {q.isLoading ? 'Loading…' : q.error ? q.error.message : <EmptyLine title="No signals in this period" />}
                     </TableCell>
                   </TableRow>
                 ) : (
-                  view.map((r) => (
-                    <TableRow key={r.id}>
-                      <TableCell className="whitespace-nowrap font-medium">
-                        {r.strategyName ?? '—'}
-                        {r.masterName ? <div className="text-[11px] font-normal text-muted-foreground">{r.masterName}</div> : null}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap font-mono text-xs text-muted-foreground">
-                        {r.symbol}
-                        <div className="font-sans text-[11px]">{r.exchange} · {humanize(r.productType)}</div>
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap text-xs">{fmtDate(r.entryAt)}</TableCell>
-                      <TableCell className={cn('text-xs font-semibold', r.side === 'BUY' ? 'text-success' : 'text-destructive')}>{r.side}</TableCell>
-                      <TableCell className="text-right tabular-nums">{r.quantity * mult}</TableCell>
-                      <TableCell className="text-right tabular-nums text-success">{formatINR(r.entryPrice)}</TableCell>
-                      <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{fmtTime(r.entryAt)}</TableCell>
-                      <TableCell className="text-right tabular-nums text-destructive">
-                        {r.exitPrice != null ? (
-                          formatINR(r.exitPrice)
-                        ) : r.status === 'OPEN' ? (
-                          <span className="text-muted-foreground" title="Not exited yet — live price shown">
-                            {r.liveLtp != null ? <>LTP {formatINR(r.liveLtp)}</> : '—'}
-                          </span>
-                        ) : (
-                          '—'
-                        )}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                        {r.exitAt ? fmtTime(r.exitAt) : r.status === 'OPEN' ? 'Running' : '—'}
-                        {r.exitReason ? <div className="text-[11px]">{REASON[r.exitReason] ?? humanize(r.exitReason)}</div> : null}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap text-xs tabular-nums">
-                        {r.targetPrice != null || r.stopLossPrice != null ? (
-                          <>
-                            <div className="text-success">T {r.targetPrice != null ? formatINR(r.targetPrice) : '—'}</div>
-                            <div className="text-destructive">SL {r.stopLossPrice != null ? formatINR(r.stopLossPrice) : '—'}</div>
-                          </>
-                        ) : (
-                          '—'
-                        )}
-                      </TableCell>
-                      <TableCell className={cn('text-xs font-semibold', r.status === 'OPEN' ? 'text-success' : 'text-primary')}>{r.status === 'OPEN' ? 'OPEN' : 'CLOSE'}</TableCell>
-                      <TableCell className="text-right font-medium tabular-nums text-primary">{r.liveLtp != null ? formatINR(r.liveLtp) : '—'}</TableCell>
-                      {!sub ? (
-                        <TableCell className="text-right font-medium">
-                          <Pnl value={r.pnl * mult} />
-                        </TableCell>
-                      ) : null}
-                      {!sub ? <TableCell className="text-right">
-                        <div className="flex justify-end gap-1">
-                          <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => setEditRow(r)}>
-                            <Pencil className="size-3.5" /> Edit
-                          </Button>
-                          {r.status === 'CLOSED' ? (
-                            <Button size="sm" variant="destructive" className="h-7 px-2 text-xs" onClick={() => setDeleteRow(r)}>
-                              <Trash2 className="size-3.5" /> Delete
-                            </Button>
+                  view.map((r) => {
+                    const expanded = openRow === r.id;
+                    return (
+                      <Fragment key={r.id}>
+                        <TableRow>
+                          <TableCell className="whitespace-nowrap text-xs">{fmtDate(r.entryAt)} <span className="text-muted-foreground">{fmtTime(r.entryAt)}</span></TableCell>
+                          <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                            {r.exitAt ? <>{fmtDate(r.exitAt)} {fmtTime(r.exitAt)}</> : r.status === 'OPEN' ? 'Running' : '—'}
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap font-mono text-xs">{r.symbol}</TableCell>
+                          <TableCell className="whitespace-nowrap font-medium">{r.strategyName ?? '—'}</TableCell>
+                          <TableCell className={cn('text-xs font-semibold', r.side === 'BUY' ? 'text-success' : 'text-destructive')}>{r.side}</TableCell>
+                          <TableCell className="text-right tabular-nums">{r.quantity * mult}</TableCell>
+                          <TableCell className="text-right tabular-nums text-primary">{r.liveLtp != null ? formatINR(r.liveLtp) : '—'}</TableCell>
+                          <TableCell className="text-right tabular-nums">{formatINR(r.entryPrice)}</TableCell>
+                          <TableCell className="text-right tabular-nums">{r.exitPrice != null ? formatINR(r.exitPrice) : '—'}</TableCell>
+                          {!sub ? (
+                            <TableCell className="text-right font-medium">
+                              <Pnl value={r.pnl * mult} />
+                            </TableCell>
                           ) : null}
-                        </div>
-                        {r.status === 'OPEN' ? (
-                          <div className="mt-1 flex justify-end gap-2">
-                            <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => setTpslRow(r)}>
-                              <Target className="size-3.5" /> TP/SL
+                          <TableCell className="text-right">
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="size-7"
+                              aria-label={expanded ? 'Hide details' : 'More details'}
+                              aria-expanded={expanded}
+                              onClick={() => setOpenRow(expanded ? null : r.id)}
+                            >
+                              <MoreVertical className="size-4" />
                             </Button>
-                            <ExitButton
-                              label="Square off"
-                              pending={squareOff.isPending && squareOff.variables === r.id}
-                              onConfirm={() =>
-                                squareOff.mutate(r.id, {
-                                  onSuccess: (x) => toast.success(`${r.symbol} squared off${x.exitPrice != null ? ` @ ${formatINR(x.exitPrice)}` : ''}`),
-                                  onError: (err) => toast.error(err.message),
-                                })
-                              }
-                            />
-                          </div>
+                          </TableCell>
+                        </TableRow>
+                        {expanded ? (
+                          <TableRow className="bg-muted/30 hover:bg-muted/30">
+                            <TableCell colSpan={sub ? 10 : 11}>
+                              <div className="grid gap-4 py-2 text-sm md:grid-cols-3">
+                                <div className="grid gap-1 text-xs">
+                                  <div><span className="text-muted-foreground">Execution date: </span>{fmtDate(r.entryAt)}</div>
+                                  <div><span className="text-muted-foreground">Exchange: </span>{r.exchange} · {humanize(r.productType)}</div>
+                                  {!sub && r.masterName ? <div><span className="text-muted-foreground">Master: </span>{r.masterName}</div> : null}
+                                  <div><span className="text-muted-foreground">Status: </span>{r.status === 'OPEN' ? 'Open' : 'Closed'}</div>
+                                </div>
+                                <div className="grid gap-1 text-xs tabular-nums">
+                                  <div><span className="text-muted-foreground">Target: </span><span className="text-success">{r.targetPrice != null ? formatINR(r.targetPrice) : '—'}</span></div>
+                                  <div><span className="text-muted-foreground">Stop loss: </span><span className="text-destructive">{r.stopLossPrice != null ? formatINR(r.stopLossPrice) : '—'}</span></div>
+                                  <div><span className="text-muted-foreground">Exit reason: </span>{r.exitReason ? (REASON[r.exitReason] ?? humanize(r.exitReason)) : '—'}</div>
+                                </div>
+                                {canEdit ? (
+                                  <div className="flex flex-wrap items-start gap-2 md:justify-end">
+                                    <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => setEditRow(r)}>
+                                      <Pencil className="size-3.5" /> Edit
+                                    </Button>
+                                    {r.status === 'CLOSED' ? (
+                                      <Button size="sm" variant="destructive" className="h-7 px-2 text-xs" onClick={() => setDeleteRow(r)}>
+                                        <Trash2 className="size-3.5" /> Delete
+                                      </Button>
+                                    ) : null}
+                                    {r.status === 'OPEN' ? (
+                                      <>
+                                        <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => setTpslRow(r)}>
+                                          <Target className="size-3.5" /> TP/SL
+                                        </Button>
+                                        <ExitButton
+                                          label="Square off"
+                                          pending={squareOff.isPending && squareOff.variables === r.id}
+                                          onConfirm={() =>
+                                            squareOff.mutate(r.id, {
+                                              onSuccess: (x) => toast.success(`${r.symbol} squared off${x.exitPrice != null ? ` @ ${formatINR(x.exitPrice)}` : ''}`),
+                                              onError: (err) => toast.error(err.message),
+                                            })
+                                          }
+                                        />
+                                      </>
+                                    ) : null}
+                                  </div>
+                                ) : null}
+                              </div>
+                            </TableCell>
+                          </TableRow>
                         ) : null}
-                      </TableCell> : null}
-                    </TableRow>
-                  ))
+                      </Fragment>
+                    );
+                  })
                 )}
               </TableBody>
             </Table>

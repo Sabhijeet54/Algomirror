@@ -40,10 +40,12 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import type { AuthUser, Role } from '@ctp/types';
+import { MarketClosed } from '@/components/market-closed';
 import { useRealtime } from '@/components/realtime';
 import { ImpersonationBanner } from '@/components/impersonate';
 import { Button } from '@/components/ui/button';
 import { humanize } from '@/lib/format';
+import { usePolish } from '@/lib/polish';
 import { useLogout, useMyBrokerAccounts } from '@/lib/queries';
 import { useFeedStatus, useMasterLicenceQuota } from '@/lib/trading';
 import { useBrandName } from '@/lib/brand-context';
@@ -209,6 +211,8 @@ export function AppShell({ user, children }: { user: AuthUser; children: React.R
   const pathname = usePathname();
   const router = useRouter();
   const logout = useLogout();
+  const polishOn = usePolish();
+  const [closing, setClosing] = useState(false);
   const status = useStatus(user);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -393,7 +397,10 @@ export function AppShell({ user, children }: { user: AuthUser; children: React.R
                         type="button"
                         className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-destructive hover:bg-muted"
                         disabled={logout.isPending}
-                        onClick={() => logout.mutate(undefined, { onSettled: () => router.replace(user.role === 'FOLLOWER' ? '/login' : '/master-login') })}
+                        onClick={() => {
+                          if (polishOn) setClosing(true);
+                          logout.mutate(undefined, { onSettled: () => router.replace(user.role === 'FOLLOWER' ? '/login' : '/master-login') });
+                        }}
                       >
                         <LogOut className="size-4" /> Sign out
                       </button>
@@ -404,6 +411,7 @@ export function AppShell({ user, children }: { user: AuthUser; children: React.R
             </div>
           </div>
         </header>
+        {closing ? <MarketClosed /> : null}
         {user.impersonatedBy ? <ImpersonationBanner clientName={user.name} by={user.impersonatedBy} /> : null}
         <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
       </div>
