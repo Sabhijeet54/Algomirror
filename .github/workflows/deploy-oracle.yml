@@ -6,6 +6,12 @@ name: Deploy to Oracle
 on:
   push:
     branches: [main]
+    # Pushes that only change the public websites (sites/) or docs do not rebuild the app on the 1 GB VM.
+    # Those sites are hosted elsewhere; run this workflow by hand (workflow_dispatch) if the VM needs a deploy.
+    paths-ignore:
+      - 'sites/**'
+      - 'marketing/**'
+      - '**/*.md'
   workflow_dispatch: {}
 
 # Never two deploys at once; a newer push waits for the running one.
