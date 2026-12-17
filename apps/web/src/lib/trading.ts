@@ -448,12 +448,6 @@ export const useMasterClients = () =>
 /** Client counts for the dashboard (a sub-admin: the clients they added). */
 export const useMasterClientsSummary = () =>
   useQuery({ queryKey: ['master', 'clients-summary'], queryFn: () => api<{ total: number; thisMonth: number; addedToday: number; addedLast30Days: number }>('/master/clients-summary') });
-/** Sub-admin profile access: checks the client's 4-digit PIN before opening the profile. */
-export function useVerifyClientPin() {
-  return useMutation({
-    mutationFn: ({ userId, pin }: { userId: string; pin: string }) => api<{ ok: boolean }>(`/master/clients/${userId}/verify-pin`, { method: 'POST', body: { pin } }),
-  });
-}
 /** Master deletes one of his clients (history kept; login blocked; email freed). */
 export function useDeleteMasterClient() {
   const qc = useQueryClient();

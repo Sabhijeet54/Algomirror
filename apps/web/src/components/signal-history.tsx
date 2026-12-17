@@ -221,7 +221,9 @@ export function SignalHistory({ scope }: { scope: 'admin' | 'master' }) {
   const mult = Number(multiplier) > 0 ? Number(multiplier) : 1;
 
   const underlyings = useMemo(() => [...new Set(rows.map((r) => underlyingOf(r.exchange, r.symbol)))].sort(), [rows]);
-  const shown = underlying === 'all' ? rows : rows.filter((r) => underlyingOf(r.exchange, r.symbol) === underlying);
+  // A sub-admin sees closed trades only (no live trades) and no trade actions.
+  const scoped = sub ? rows.filter((r) => r.status === 'CLOSED') : rows;
+  const shown = underlying === 'all' ? scoped : scoped.filter((r) => underlyingOf(r.exchange, r.symbol) === underlying);
   const view: Row[] = shown.map((r) => {
     const ltp = r.status === 'OPEN' ? (ltps?.[`${r.exchange}:${r.symbol}`.toUpperCase()]?.ltp ?? r.ltp) : null;
     const dir = r.side === 'BUY' ? 1 : -1;
@@ -331,13 +333,13 @@ export function SignalHistory({ scope }: { scope: 'admin' | 'master' }) {
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">LTP</TableHead>
                   {!sub ? <TableHead className="text-right">PNL</TableHead> : null}
-                  <TableHead className="text-right">Actions</TableHead>
+                  {!sub ? <TableHead className="text-right">Actions</TableHead> : null}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {view.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={sub ? 13 : 14} className="py-8 text-center text-sm text-muted-foreground">
+                    <TableCell colSpan={sub ? 12 : 14} className="py-8 text-center text-sm text-muted-foreground">
                       {q.isLoading ? 'Loading…' : q.error ? q.error.message : 'No signals in this period'}
                     </TableCell>
                   </TableRow>
@@ -389,7 +391,7 @@ export function SignalHistory({ scope }: { scope: 'admin' | 'master' }) {
                           <Pnl value={r.pnl * mult} />
                         </TableCell>
                       ) : null}
-                      <TableCell className="text-right">
+                      {!sub ? <TableCell className="text-right">
                         <div className="flex justify-end gap-1">
                           <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => setEditRow(r)}>
                             <Pencil className="size-3.5" /> Edit
@@ -417,7 +419,7 @@ export function SignalHistory({ scope }: { scope: 'admin' | 'master' }) {
                             />
                           </div>
                         ) : null}
-                      </TableCell>
+                      </TableCell> : null}
                     </TableRow>
                   ))
                 )}

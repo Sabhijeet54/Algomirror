@@ -3,7 +3,6 @@
 import { KeyRound, Layers, Search, Trash2, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { AddClientDialog } from '@/components/master-add-client';
-import { ClientPinDialog } from '@/components/client-pin-dialog';
 import { LicenceDialog, UserStrategiesDialog } from '@/components/admin-user-dialogs';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -44,7 +43,6 @@ export default function MasterClientsPage() {
   const [lic, setLic] = useState<MasterClientRow | null>(null);
   const [strat, setStrat] = useState<MasterClientRow | null>(null);
   const [addOpen, setAddOpen] = useState(false);
-  const [pinFor, setPinFor] = useState<MasterClientRow | null>(null);
   const [del, setDel] = useState<MasterClientRow | null>(null);
   const me = useMe();
   // A master's sub-admin sees only the clients they added: no broker, licence or P&L, and cannot delete clients.
@@ -215,15 +213,9 @@ export default function MasterClientsPage() {
                           <Button size="sm" variant="outline" className="h-7 px-2 text-xs" title="Allocate / remove strategies" onClick={() => setStrat(c)}>
                             <Layers /> Strategies
                           </Button>
-                          {sub ? (
-                            <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => setPinFor(c)}>
-                              Profile
-                            </Button>
-                          ) : (
-                            <Button asChild size="sm" variant="outline" className="h-7 px-2 text-xs">
-                              <Link href={`/master/client?id=${c.userId}`}>Details</Link>
-                            </Button>
-                          )}
+                          <Button asChild size="sm" variant="outline" className="h-7 px-2 text-xs">
+                            <Link href={`/master/client?id=${c.userId}`}>Details</Link>
+                          </Button>
                           {canDelete ? (
                             <Button size="sm" variant="outline" className="h-7 px-2 text-xs text-destructive hover:text-destructive" title="Delete client" aria-label={`Delete ${c.name}`} onClick={() => setDel(c)}>
                               <Trash2 />
@@ -246,7 +238,6 @@ export default function MasterClientsPage() {
       /> : null}
       <AddClientDialog open={addOpen} onOpenChange={setAddOpen} onCreated={(c) => setStrat({ userId: c.id, name: c.name, email: c.email } as MasterClientRow)} />
       <UserStrategiesDialog scope="master" user={strat ? { id: strat.userId, name: strat.name, email: strat.email } : null} onClose={() => setStrat(null)} />
-      <ClientPinDialog client={pinFor ? { userId: pinFor.userId, name: pinFor.name } : null} onClose={() => setPinFor(null)} />
       <DeleteClientDialog client={del} onClose={() => setDel(null)} />
     </>
   );

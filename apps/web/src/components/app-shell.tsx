@@ -199,7 +199,7 @@ function useStatus(user: AuthUser) {
   return {
     socket: connected,
     marketOpen: open,
-    broker: user.role === 'ADMIN' || user.role === 'SUB_ADMIN' ? null : brokerConnected ? 'connected' : brokerExpired ? 'expired' : 'disconnected',
+    broker: user.role === 'ADMIN' || user.role === 'SUB_ADMIN' || !!(user as AuthUser & { isSubAdmin?: boolean }).isSubAdmin ? null : brokerConnected ? 'connected' : brokerExpired ? 'expired' : 'disconnected',
     feed: feedEnabled ? (feed.data?.state ?? null) : null,
   } as const;
 }

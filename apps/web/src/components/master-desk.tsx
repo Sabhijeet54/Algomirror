@@ -156,7 +156,7 @@ export function StrategyDialog({ open, onOpenChange, strategy }: { open: boolean
 }
 
 // ---------------------------------------------------------------- followers
-export function FollowersCard({ strategy }: { strategy: StrategyView }) {
+export function FollowersCard({ strategy, canManage = true }: { strategy: StrategyView; canManage?: boolean }) {
   const q = useStrategyFollowers(strategy.id);
   const remove = useRemoveClient(strategy.id);
   const [assignOpen, setAssignOpen] = useState(false);
@@ -178,10 +178,10 @@ export function FollowersCard({ strategy }: { strategy: StrategyView }) {
           <TableHeader>
             <TableRow>
               <TableHead>Client</TableHead>
-              <TableHead>Broker</TableHead>
+              {canManage ? <TableHead>Broker</TableHead> : null}
               <TableHead>Allocation</TableHead>
               <TableHead>Auto-trading</TableHead>
-              <TableHead className="text-right">Paper P&amp;L</TableHead>
+              {canManage ? <TableHead className="text-right">Paper P&amp;L</TableHead> : null}
               <TableHead />
             </TableRow>
           </TableHeader>
@@ -199,7 +199,7 @@ export function FollowersCard({ strategy }: { strategy: StrategyView }) {
                     <div className="font-medium">{f.followerName}</div>
                     <div className="text-xs text-muted-foreground">{f.followerEmail}</div>
                   </TableCell>
-                  <TableCell>
+                  {canManage ? <TableCell>
                     {f.brokerAccount ? (
                       <div className="flex flex-col gap-1">
                         <span>
@@ -210,7 +210,7 @@ export function FollowersCard({ strategy }: { strategy: StrategyView }) {
                     ) : (
                       '—'
                     )}
-                  </TableCell>
+                  </TableCell> : null}
                   <TableCell className="text-sm">
                     {f.allocationMode === 'FIXED_QUANTITY'
                       ? f.fixedLots
@@ -223,9 +223,9 @@ export function FollowersCard({ strategy }: { strategy: StrategyView }) {
                   <TableCell>
                     <StatusBadge value={f.copyStatus} />
                   </TableCell>
-                  <TableCell className="text-right">
+                  {canManage ? <TableCell className="text-right">
                     <Pnl value={Number(f.paperRealizedPnl) + Number(f.paperUnrealizedPnl)} />
-                  </TableCell>
+                  </TableCell> : null}
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
                       <Button asChild size="sm" variant="outline" className="h-7 px-2 text-xs">
@@ -443,7 +443,7 @@ export function StrategiesCard({
                           <LogOut />
                         </Button>
                       ) : null}
-                      {s.status === 'ACTIVE' ? (
+                      {canManage ? (s.status === 'ACTIVE' ? (
                         <Button size="sm" variant="outline" disabled={status.isPending} onClick={() => status.mutate({ id: s.id, status: 'PAUSED' }, { onError: (e) => toast.error(e.message) })}>
                           <Pause /> Pause
                         </Button>
@@ -451,7 +451,7 @@ export function StrategiesCard({
                         <Button size="sm" disabled={status.isPending} onClick={() => status.mutate({ id: s.id, status: 'ACTIVE' }, { onError: (e) => toast.error(e.message) })}>
                           <Play /> Start
                         </Button>
-                      )}
+                      )) : null}
                       {/* Soft delete: archived strategies are hidden from the master and their clients; the history is kept. */}
                       {canManage ? (
                         <Button

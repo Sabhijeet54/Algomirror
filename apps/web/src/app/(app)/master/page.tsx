@@ -35,7 +35,7 @@ export default function MasterStrategiesPage() {
       {sub ? null : <PaperModeNotice />}
       <div className="grid gap-4">
         <StrategiesCard list={list} loading={strategies.isLoading} selectedId={sel?.id} onSelect={setSelected} onEdit={(s) => setEdit({ open: true, s })} canManage={!sub} />
-        {sel ? <FollowersCard strategy={sel} /> : null}
+        {sel ? <FollowersCard strategy={sel} canManage={!sub} /> : null}
       </div>
       {sub ? null : <StrategyDialog open={edit.open} strategy={edit.s} onOpenChange={(o) => setEdit((p) => ({ ...p, open: o }))} />}
     </>
