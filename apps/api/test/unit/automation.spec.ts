@@ -92,7 +92,7 @@ describe('automation settings', () => {
     }).schedules[0]!;
     const a = parseAlert(legAlert(s.legs[0]!, s));
     expect(a).toMatchObject({
-      action: 'EXIT',
+      action: 'SELL',
       underlying: 'NIFTY',
       option: 'PE',
       strike: { atmOffset: -1 },
