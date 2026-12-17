@@ -130,11 +130,8 @@ export class SignalService implements OnApplicationBootstrap, OnModuleDestroy {
   async edit(id: string, dto: { entryPrice?: number; exitPrice?: number; quantity?: number }, actorUserId: string, masterUserId: string | null = null) {
     const sig = await this.getOwned(masterUserId, id);
     const entry = dto.entryPrice ?? D(sig.averagePrice) ?? D(sig.price);
-    const oldSize = sig.filledQuantity > 0 ? sig.filledQuantity : sig.quantity;
-    const size = dto.quantity ?? oldSize;
-    // A fully exited trade stays fully exited at the new size, so a larger lot size recomputes its P&L too.
-    const fullyExited = sig.closedQuantity > 0 && sig.closedQuantity >= oldSize;
-    const closedQty = dto.quantity != null && fullyExited ? size : Math.min(sig.closedQuantity, size);
+    const size = dto.quantity ?? (sig.filledQuantity > 0 ? sig.filledQuantity : sig.quantity);
+    const closedQty = Math.min(sig.closedQuantity, size);
     if (dto.exitPrice != null && closedQty <= 0) throw new BadRequestException('This signal has no exit yet — square it off first.');
     const exit = dto.exitPrice ?? D(sig.exitPrice);
     const dir = sig.side === 'BUY' ? 1 : -1;

@@ -205,8 +205,6 @@ model User {
   licenceQuota    Int        @default(0)
   /// Master: may give custom-period licences (admin grants).
   licenceCustomAllowed Boolean @default(false)
-  /// Sub-admin: the master screens this sub-admin may use (keys in common/access/sub-admin-access.ts).
-  subAdminScreens String[] @default(["dashboard", "clients", "strategies", "trades"])
   status          UserStatus @default(ACTIVE)
   emailVerifiedAt DateTime?
   lastLoginAt     DateTime?

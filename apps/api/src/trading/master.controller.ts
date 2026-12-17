@@ -4,8 +4,7 @@ import type { Request } from 'express';
 import type Redis from 'ioredis';
 import type { PrismaClient, Strategy } from '@ctp/database';
 import { hashPassword } from '@ctp/shared';
-import { AssignLicenceDto, MasterClientCreateDto, MasterSubAdminDto, SubAdminScreensDto, UpdateUserStatusDto } from '../admin/dto/admin.dto';
-import { SUB_ADMIN_SCREENS } from '../common/access/sub-admin-access';
+import { AssignLicenceDto, MasterClientCreateDto, MasterSubAdminDto, UpdateUserStatusDto } from '../admin/dto/admin.dto';
 import { AssignStrategyDto } from './trading.dto';
 import { AuditService } from '../audit/audit.service';
 import { clientInfo } from '../common/client-info';
@@ -469,7 +468,7 @@ export class MasterController {
     this.noSubAdmin(user);
     const rows = await this.prisma.user.findMany({
       where: { parentUserId: user.id, role: 'SUB_ADMIN' },
-      select: { id: true, name: true, email: true, mobile: true, status: true, createdAt: true, lastLoginAt: true, subAdminScreens: true },
+      select: { id: true, name: true, email: true, mobile: true, status: true, createdAt: true, lastLoginAt: true },
       orderBy: { createdAt: 'desc' },
     });
     return rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString(), lastLoginAt: r.lastLoginAt?.toISOString() ?? null }));
@@ -497,20 +496,6 @@ export class MasterController {
     if (dto.status !== 'ACTIVE') await this.prisma.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
     await this.audit.log({ action: dto.status === 'ACTIVE' ? 'ADMIN_ENABLED_USER' : 'ADMIN_DISABLED_USER', actorUserId: user.id, targetType: 'User', targetId: id, client: clientInfo(req) });
     return { id, status: dto.status };
-  }
-
-  /** Master: which screens one sub-admin may use. Takes effect on their next request. */
-  @HttpCode(HttpStatus.OK)
-  @Post('sub-admins/:id/screens')
-  async subAdminScreensSet(@CurrentUser() user: RequestUser, @Param('id') id: string, @Body() dto: SubAdminScreensDto, @Req() req: Request) {
-    this.noSubAdmin(user);
-    const u = await this.prisma.user.findFirst({ where: { id, parentUserId: user.id, role: 'SUB_ADMIN' } });
-    if (!u) throw new NotFoundException('Sub-admin not found');
-    // Keep the screens in the fixed order of SUB_ADMIN_SCREENS, so the list stays comparable.
-    const screens = SUB_ADMIN_SCREENS.filter((s) => dto.screens.includes(s));
-    await this.prisma.user.update({ where: { id }, data: { subAdminScreens: screens } });
-    await this.audit.log({ action: 'PROFILE_UPDATED', actorUserId: user.id, targetType: 'User', targetId: id, metadata: { subAdminScreens: screens }, client: clientInfo(req) });
-    return { id, screens };
   }
 
   /** Every client of my strategies (one row per client) with broker status, today's P&L and subscriptions. */

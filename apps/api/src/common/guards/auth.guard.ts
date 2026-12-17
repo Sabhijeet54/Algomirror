@@ -37,7 +37,7 @@ export class AuthGuard implements CanActivate {
 
     const session = await this.prisma.session.findUnique({
       where: { id: payload.sid },
-      select: { revokedAt: true, expiresAt: true, userId: true, impersonatorUserId: true, user: { select: { id: true, email: true, role: true, status: true, parentUserId: true, licenceExpiresAt: true, subAdminScreens: true } } },
+      select: { revokedAt: true, expiresAt: true, userId: true, impersonatorUserId: true, user: { select: { id: true, email: true, role: true, status: true, parentUserId: true, licenceExpiresAt: true } } },
     });
     if (!session || session.userId !== payload.sub || session.revokedAt || session.expiresAt.getTime() <= Date.now()) {
       throw new UnauthorizedException('Session expired');
@@ -52,7 +52,7 @@ export class AuthGuard implements CanActivate {
       // (never reaches the platform admin panel). Own profile / password routes keep the sub-admin's own id.
       const path = (req.originalUrl ?? req.url ?? '').split('?')[0]!.replace(/^\/api/, '');
       const asMaster = path.startsWith('/master') || path.startsWith('/market');
-      if (path.startsWith('/master') && !subAdminMayAccess(req.method, path, u.subAdminScreens)) {
+      if (path.startsWith('/master') && !subAdminMayAccess(req.method, path)) {
         throw new ForbiddenException('This feature is not available for sub-admins.');
       }
       req.user = { id: asMaster ? u.parentUserId : u.id, email: u.email, role: 'MASTER', sessionId: payload.sid, actorId: u.id };

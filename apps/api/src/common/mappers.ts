@@ -34,17 +34,14 @@ const json = (v: Prisma.JsonValue | null): Record<string, unknown> | null =>
   v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 
 export function toAuthUser(u: User): AuthUser {
-  // A master's sub-admin works as a MASTER in the web app (the API guard does the same per request).
-  const subAdmin = u.role === 'SUB_ADMIN' && !!u.parentUserId;
   return {
     id: u.id,
     email: u.email,
     name: u.name,
     mobile: u.mobile,
     telegramChatId: u.telegramChatId,
-    role: subAdmin ? 'MASTER' : u.role,
+    role: u.role,
     masterId: u.parentUserId ?? null,
-    ...(subAdmin ? { isSubAdmin: true, subAdminScreens: u.subAdminScreens } : {}),
     status: u.status,
     emailVerified: u.emailVerifiedAt !== null,
     createdAt: u.createdAt.toISOString(),

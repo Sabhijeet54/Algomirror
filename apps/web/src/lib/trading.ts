@@ -755,18 +755,7 @@ export interface SubAdminRow {
   status: string;
   createdAt: string;
   lastLoginAt: string | null;
-  /** Screens this sub-admin may use (keys: dashboard, clients, strategies, trades, trades_edit). */
-  subAdminScreens: string[];
 }
-
-/** Screen keys a master can give a sub-admin, with the label shown in the permission dialog. */
-export const SUB_ADMIN_SCREEN_OPTIONS: { key: string; label: string; hint: string }[] = [
-  { key: 'dashboard', label: 'Dashboard', hint: 'Client counts only' },
-  { key: 'clients', label: 'Clients', hint: 'Clients they added, add client, strategy assignment' },
-  { key: 'strategies', label: 'Strategies', hint: 'View strategies and their followers' },
-  { key: 'trades', label: 'Trades & history', hint: 'View trade history (no P&L)' },
-  { key: 'trades_edit', label: 'Edit trades', hint: 'Edit or delete a trade in history' },
-];
 export const useSubAdmins = () => useQuery({ queryKey: ['master', 'sub-admins'], queryFn: () => api<SubAdminRow[]>('/master/sub-admins') });
 export function useSubAdminMutations() {
   const qc = useQueryClient();
@@ -774,7 +763,6 @@ export function useSubAdminMutations() {
   return {
     create: useMutation({ mutationFn: (body: { name: string; email: string; mobile?: string; password: string }) => api('/master/sub-admins', { method: 'POST', body }), onSuccess: done }),
     setStatus: useMutation({ mutationFn: ({ id, status }: { id: string; status: 'ACTIVE' | 'DISABLED' }) => api(`/master/sub-admins/${id}/status`, { method: 'POST', body: { status } }), onSuccess: done }),
-    setScreens: useMutation({ mutationFn: ({ id, screens }: { id: string; screens: string[] }) => api(`/master/sub-admins/${id}/screens`, { method: 'POST', body: { screens } }), onSuccess: done }),
   };
 }
 

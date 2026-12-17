@@ -48,10 +48,6 @@ export interface AuthUser {
   role: Role;
   /** Set for a master's sub-admin (works inside that master's workspace). */
   masterId?: string | null;
-  /** True for a master's sub-admin; such a user is shown with role MASTER. */
-  isSubAdmin?: boolean;
-  /** Sub-admin only: the master screens switched on for this sub-admin. */
-  subAdminScreens?: string[];
   /** Set while a master is viewing this client's panel. */
   impersonatedBy?: string | null;
   status: UserStatus;

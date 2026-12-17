@@ -29,7 +29,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {/* Apply the saved light / dark theme before the first paint (no flash). */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem('ctp-theme');if(t==='dark')document.documentElement.classList.add('dark')}catch(e){}try{if(localStorage.getItem('ui-polish')==='1'||/(^|\.)traderichtechnologies\.com$/.test(location.hostname))document.documentElement.dataset.polish='1'}catch(e){}`,
+            __html: `try{var t=localStorage.getItem('ctp-theme');if(t==='dark')document.documentElement.classList.add('dark')}catch(e){}try{if(localStorage.getItem('ui-polish')!=='0')document.documentElement.dataset.polish='1'}catch(e){}`,
           }}
         />
       </head>
