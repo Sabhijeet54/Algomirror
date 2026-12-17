@@ -15,6 +15,10 @@ export const company = {
   /** TODO: GSTIN */
   gst: 'GSTIN to be added',
   email: 'info@silverlinesolution.in',
+  /** Phone and WhatsApp number (display form, dial link and WhatsApp link). */
+  phone: '+91 88201 49911',
+  phoneTel: 'tel:+918820149911',
+  whatsapp: 'https://wa.me/918820149911',
   hours: 'Monday to Friday, 9 am to 6 pm',
   /** Email is answered round the clock. */
   emailHours: 'Email support 24/7',

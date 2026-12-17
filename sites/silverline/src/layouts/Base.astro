@@ -170,6 +170,7 @@ const risk = [
           <h2>Contact</h2>
           <ul class="foot__contact">
             <li><Icon name="mail" /><span><a href={`mailto:${company.email}`}>{company.email}</a><br />{company.emailHours}</span></li>
+            <li><Icon name="phone" /><span><a href={company.phoneTel}>{company.phone}</a> · <a href={company.whatsapp} target="_blank" rel="noopener">WhatsApp</a></span></li>
             <li><Icon name="pin" /><span>{company.address}</span></li>
             <li><Icon name="clock" /><span>{company.hours}</span></li>
           </ul>

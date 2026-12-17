@@ -236,7 +236,7 @@ export function AppShell({ user, children }: { user: AuthUser; children: React.R
 
   const isSubAdmin = !!(user as AuthUser & { isSubAdmin?: boolean }).isSubAdmin;
   const [profileOpen, setProfileOpen] = useState(false);
-  const quota = useMasterLicenceQuota(user.role === 'MASTER');
+  const quota = useMasterLicenceQuota(user.role === 'MASTER' && !isSubAdmin);
   const sections = (MENUS[user.role === 'SUB_ADMIN' ? 'ADMIN' : user.role] ?? [])
     .map((sec) =>
       isSubAdmin ? { ...sec, items: sec.items.filter((i) => SUB_ADMIN_HREFS.has(i.href)) } : sec,
@@ -272,7 +272,7 @@ export function AppShell({ user, children }: { user: AuthUser; children: React.R
               {!mini ? <span className="font-semibold tracking-wide">{status.feed}</span> : null}
             </span>
           ) : null}
-          {user.role === 'MASTER' && quota.data ? (
+          {user.role === 'MASTER' && !isSubAdmin && quota.data ? (
             <Link href="/master/clients" className="flex items-center gap-2 hover:text-sidebar-active" title="Licences you can still give to clients (set by admin)">
               <KeyRound className="size-3.5 shrink-0 text-primary" />
               {!mini ? (
