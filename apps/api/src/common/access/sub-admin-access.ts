@@ -24,6 +24,7 @@ const RULES: Rule[] = [
   { method: 'GET', path: '/master/clients/:userId' },
   { method: 'GET', path: '/master/clients/:userId/strategies' },
   { method: 'POST', path: '/master/clients/:userId/status' },
+  { method: 'POST', path: '/master/clients/:userId/verify-pin' },
   { method: 'POST', path: '/master/clients/:userId/strategies/:strategyId' },
   { method: 'POST', path: '/master/clients/:userId/strategies/:strategyId/remove' },
   { method: 'GET', path: '/master/client-directory' },

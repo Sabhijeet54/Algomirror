@@ -554,6 +554,21 @@ export class MasterController {
     return out.sort((a, b) => a.name.localeCompare(b.name));
   }
 
+  /**
+   * Profile access: the 4-digit PIN (last 4 digits of the client's mobile) must match before a sub-admin opens one of
+   * their clients. Rate limited against guessing.
+   */
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @HttpCode(HttpStatus.OK)
+  @Post('clients/:userId/verify-pin')
+  async verifyClientPin(@CurrentUser() user: RequestUser, @Param('userId') userId: string, @Body() body: { pin?: unknown }) {
+    const u = await this.myClient(user, userId);
+    const digits = (u.mobile ?? '').replace(/\D/g, '');
+    if (digits.length < 4) throw new BadRequestException('This client has no mobile number, so the PIN cannot be checked');
+    if (String(body?.pin ?? '') !== digits.slice(-4)) throw new ForbiddenException('Wrong PIN');
+    return { ok: true };
+  }
+
   /** Counts for the dashboard: my clients in total, joined this month (IST), added today and in the last 30 days (a sub-admin: only the clients they added). */
   @Get('clients-summary')
   async clientsSummary(@CurrentUser() user: RequestUser) {
