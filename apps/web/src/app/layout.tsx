@@ -24,12 +24,12 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const name = await brandName();
   return (
-    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable} ${archivo.variable}`} suppressHydrationWarning>
+    <html lang="en" data-polish="1" className={`${GeistSans.variable} ${GeistMono.variable} ${archivo.variable}`} suppressHydrationWarning>
       <head>
         {/* Apply the saved light / dark theme before the first paint (no flash). */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem('ctp-theme');if(t==='dark')document.documentElement.classList.add('dark')}catch(e){}try{if(localStorage.getItem('ui-polish')!=='0')document.documentElement.dataset.polish='1'}catch(e){}`,
+            __html: `try{var t=localStorage.getItem('ctp-theme');if(t==='dark')document.documentElement.classList.add('dark')}catch(e){}`,
           }}
         />
       </head>
