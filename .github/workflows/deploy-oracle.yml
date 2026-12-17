@@ -35,11 +35,10 @@ jobs:
       TARGET: ubuntu@137.23.35.238
       # Main address: web, API, webhook URLs and broker redirects are all built from it.
       DOMAIN: trade.sanchaytechnologies.com
-      # More domains for the same app (A record → this VM), comma separated. cryptocraft.co.in is kept so its old
-      # links and webhook URLs work again if that domain is renewed.
+      # More domains for the same app (A record → this VM), comma separated.
       # trade.silverlinesolution.in = the second brand (Silverline Solution): same app, its users get Silverline mail.
       # traderichtechnologies.com = the third brand (Trader Technologies), its own domain on the same app (GoDaddy A → this VM).
-      EXTRA_DOMAINS: cryptocraft.co.in,trade.silverlinesolution.in,traderichtechnologies.com,www.traderichtechnologies.com
+      EXTRA_DOMAINS: trade.silverlinesolution.in,traderichtechnologies.com,www.traderichtechnologies.com
       # Public websites whose enquiry form posts to this API (CORS), comma separated.
       SITE_ORIGINS: https://sanchaytechnologies.com,https://www.sanchaytechnologies.com,https://silverlinesolution.in,https://www.silverlinesolution.in
     steps:
