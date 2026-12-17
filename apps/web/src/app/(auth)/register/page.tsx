@@ -3,40 +3,15 @@
 import { CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { playCandles } from '@/lib/candles';
-import { usePolish } from '@/lib/polish';
 import { useRegister } from '@/lib/queries';
 import { cn } from '@/lib/utils';
 
 
 const PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*\d).{10,128}$/;
-
-/** Shown after sign-up. Polish look: three green candles rise once (the check mark stays for everyone else). */
-function SignupSent({ email }: { email: string }) {
-  const polish = usePolish();
-  const wrapRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (polish && wrapRef.current) return playCandles(wrapRef.current, 'up', '#16a34a');
-  }, [polish]);
-  return (
-    <div className="text-center">
-      <div ref={wrapRef} className="relative mx-auto h-12 w-16">
-        {polish ? null : <CheckCircle2 className="mx-auto size-10 text-success" />}
-      </div>
-      <h1 className="mt-4 text-xl font-semibold">Check your inbox</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        We sent a verification link to <span className="font-medium text-foreground">{email}</span>. Verify your email, then sign in.
-      </p>
-      <Button asChild variant="outline" className="mt-6">
-        <Link href="/login">Go to sign in</Link>
-      </Button>
-    </div>
-  );
-}
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -61,7 +36,19 @@ export default function RegisterPage() {
   };
 
   if (verifyEmailSent) {
-    return <SignupSent email={form.email} />;
+    return (
+      <div className="text-center">
+        <CheckCircle2 className="mx-auto size-10 text-success" />
+        <h1 className="mt-4 text-xl font-semibold">Check your inbox</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          We sent a verification link to <span className="font-medium text-foreground">{form.email}</span>. Verify your email,
+          then sign in.
+        </p>
+        <Button asChild variant="outline" className="mt-6">
+          <Link href="/login">Go to sign in</Link>
+        </Button>
+      </div>
+    );
   }
 
   return (
