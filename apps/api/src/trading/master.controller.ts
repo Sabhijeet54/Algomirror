@@ -820,7 +820,10 @@ export class MasterController {
     const from = fromQ && day.test(fromQ) ? new Date(`${fromQ.slice(0, 10)}T00:00:00+05:30`) : scope === 'all' ? undefined : startOfTradingDayIST();
     const to = toQ && day.test(toQ) ? new Date(`${toQ.slice(0, 10)}T23:59:59.999+05:30`) : undefined;
     const strategyIds = ids ? ids.split(',').filter(Boolean).slice(0, 50) : undefined;
-    return this.signals.list(user.id, { status: st, from, to, strategyIds });
+    // A sub-admin sees trade history and P&L for the last 30 days only (the master sees everything).
+    const monthAgo = new Date(Date.now() - 30 * 86400000);
+    const fromLimited = user.actorId && (!from || from < monthAgo) ? monthAgo : from;
+    return this.signals.list(user.id, { status: st, from: fromLimited, to, strategyIds });
   }
 
   /** Correct entry / exit / quantity of one of MY signals in trade history (copy orders unchanged). */

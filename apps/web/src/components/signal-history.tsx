@@ -249,11 +249,9 @@ export function SignalHistory({ scope }: { scope: 'admin' | 'master' }) {
               <span title="Scales quantity and P&L shown (e.g. 2 = results for 2× lots). Display only.">Lot multiplier ×</span>
               <Input id="pnl-mult" className="h-8 w-20" type="number" min={0.01} step="any" value={multiplier} onChange={(e) => setMultiplier(e.target.value)} />
             </label>
-            {!sub ? (
-              <span>
-                Total PNL <span className="text-xs text-muted-foreground">(display only)</span> <strong><Pnl value={total} /></strong>
-              </span>
-            ) : null}
+            <span>
+              Total PNL <span className="text-xs text-muted-foreground">(display only)</span> <strong><Pnl value={total} /></strong>
+            </span>
             <span className="rounded-md bg-primary/10 px-2 py-1 font-medium text-primary">{view.length} trades</span>
           </div>
         }
@@ -309,7 +307,7 @@ export function SignalHistory({ scope }: { scope: 'admin' | 'master' }) {
             <Button variant="outline" onClick={() => void q.refetch()} disabled={q.isFetching}>
               <RefreshCw className={cn(q.isFetching && 'animate-spin')} /> Refresh
             </Button>
-            <Button variant="outline" className="ml-auto border-emerald-600 text-emerald-700 dark:text-emerald-400" disabled={!view.length} onClick={() => exportCsv(view, mult, !sub)}>
+            <Button variant="outline" className="ml-auto border-emerald-600 text-emerald-700 dark:text-emerald-400" disabled={!view.length} onClick={() => exportCsv(view, mult, true)}>
               <Download /> Export to Excel
             </Button>
           </div>
@@ -333,14 +331,14 @@ export function SignalHistory({ scope }: { scope: 'admin' | 'master' }) {
                   <TableHead className="text-right">LTP</TableHead>
                   <TableHead className="text-right">Entry</TableHead>
                   <TableHead className="text-right">Exit</TableHead>
-                  {!sub ? <TableHead className="text-right">Total P&amp;L</TableHead> : null}
+                  <TableHead className="text-right">Total P&amp;L</TableHead>
                   <TableHead className="w-10 text-right"><span className="sr-only">More details</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {view.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={sub ? 10 : 11} className="py-8 text-center text-sm text-muted-foreground">
+                    <TableCell colSpan={11} className="py-8 text-center text-sm text-muted-foreground">
                       {q.isLoading ? 'Loading…' : q.error ? q.error.message : 'No signals in this period'}
                     </TableCell>
                   </TableRow>
@@ -361,11 +359,9 @@ export function SignalHistory({ scope }: { scope: 'admin' | 'master' }) {
                           <TableCell className="text-right tabular-nums text-primary">{r.liveLtp != null ? formatINR(r.liveLtp) : '—'}</TableCell>
                           <TableCell className="text-right tabular-nums">{formatINR(r.entryPrice)}</TableCell>
                           <TableCell className="text-right tabular-nums">{r.exitPrice != null ? formatINR(r.exitPrice) : '—'}</TableCell>
-                          {!sub ? (
-                            <TableCell className="text-right font-medium">
-                              <Pnl value={r.pnl * mult} />
-                            </TableCell>
-                          ) : null}
+                                                    <TableCell className="text-right font-medium">
+                            <Pnl value={r.pnl * mult} />
+                          </TableCell>
                           <TableCell className="text-right">
                             <Button
                               size="icon"
@@ -381,7 +377,7 @@ export function SignalHistory({ scope }: { scope: 'admin' | 'master' }) {
                         </TableRow>
                         {expanded ? (
                           <TableRow className="bg-muted/30 hover:bg-muted/30">
-                            <TableCell colSpan={sub ? 10 : 11}>
+                            <TableCell colSpan={11}>
                               <div className="grid gap-4 py-2 text-sm md:grid-cols-3">
                                 <div className="grid gap-1 text-xs">
                                   <div><span className="text-muted-foreground">Execution date: </span>{fmtDate(r.entryAt)}</div>
