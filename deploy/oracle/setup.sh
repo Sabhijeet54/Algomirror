@@ -87,6 +87,18 @@ if [ -f "$MAIL_ENV" ]; then
   rm -f "$MAIL_ENV"
   echo "  Mail settings updated."
 fi
+# Telegram bot token handed over by deploy.sh (same way as the mail settings).
+TG_ENV="$(getent passwd ubuntu | cut -d: -f6)/ctp-telegram.env"
+if [ -f "$TG_ENV" ]; then
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    key="${line%%=*}"
+    sed -i "/^${key}=/d" "$ENV_FILE"
+    printf '%s\n' "$line" >> "$ENV_FILE"
+  done < "$TG_ENV"
+  rm -f "$TG_ENV"
+  echo "  Telegram bot token updated."
+fi
 
 echo "→ Building the platform (slow on 1 GB, about 10-20 minutes the first time)"
 chown -R ubuntu:ubuntu "$APP_DIR"

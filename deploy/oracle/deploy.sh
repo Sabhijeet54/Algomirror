@@ -33,5 +33,10 @@ if [ -n "${SMTP_PASSWORD:-}" ]; then
   fi
 fi
 
+if [ -n "${TELEGRAM_BOT_TOKEN:-}" ]; then
+  echo "→ Telegram bot token (sent over SSH stdin, merged into the VM's .env by setup.sh)"
+  printf 'TELEGRAM_BOT_TOKEN=%s\n' "$TELEGRAM_BOT_TOKEN" | "${SSH[@]}" "$TARGET" 'umask 077; cat > ctp-telegram.env'
+fi
+
 echo "→ Setting up / updating on the VM (the first build takes several minutes)"
 "${SSH[@]}" "$TARGET" "sudo bash ctp/deploy/oracle/setup.sh $DOMAIN '$EXTRA_DOMAINS' '$SITE_ORIGINS'"

@@ -72,6 +72,8 @@ jobs:
           SILVERLINE_SMTP_USER: info@silverlinesolution.in
           SILVERLINE_ENQUIRY_NOTIFY_EMAIL: info@silverlinesolution.in
           SILVERLINE_SMTP_PASSWORD: ${{ secrets.SILVERLINE_SMTP_PASSWORD }}
+          # Telegram alerts bot token (BotFather). Written to the server's .env on each deploy; empty = alerts off.
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: bash deploy/oracle/deploy.sh "$TARGET" ~/.ssh/oracle.key "$DOMAIN" "$EXTRA_DOMAINS" "$SITE_ORIGINS"
       - name: Health check
         run: |
