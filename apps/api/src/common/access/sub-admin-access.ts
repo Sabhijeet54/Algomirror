@@ -8,7 +8,7 @@
  */
 
 /** Screen keys a master can switch on for each sub-admin. */
-export const SUB_ADMIN_SCREENS = ['dashboard', 'clients', 'strategies', 'trades', 'trades_edit'] as const;
+export const SUB_ADMIN_SCREENS = ['dashboard', 'clients', 'strategies', 'trades', 'trades_edit', 'smart_money'] as const;
 export type SubAdminScreen = (typeof SUB_ADMIN_SCREENS)[number];
 
 type Rule = { method: 'GET' | 'POST' | 'PATCH' | 'DELETE'; path: string; screen: SubAdminScreen };
@@ -39,6 +39,9 @@ const RULES: Rule[] = [
   // Correcting or removing a trade in trade history (only with the trades_edit screen)
   { method: 'PATCH', path: '/master/signals/:id', screen: 'trades_edit' },
   { method: 'DELETE', path: '/master/signals/:id', screen: 'trades_edit' },
+  // Smart money (live signal view) — only with the smart_money screen
+  { method: 'GET', path: '/market/smart', screen: 'smart_money' },
+  { method: 'GET', path: '/market/smart/:sym', screen: 'smart_money' },
 ];
 
 function compile(path: string): RegExp {

@@ -52,7 +52,7 @@ export class AuthGuard implements CanActivate {
       // (never reaches the platform admin panel). Own profile / password routes keep the sub-admin's own id.
       const path = (req.originalUrl ?? req.url ?? '').split('?')[0]!.replace(/^\/api/, '');
       const asMaster = path.startsWith('/master') || path.startsWith('/market');
-      if (path.startsWith('/master') && !subAdminMayAccess(req.method, path, u.subAdminScreens)) {
+      if ((path.startsWith('/master') || path.startsWith('/market/smart')) && !subAdminMayAccess(req.method, path, u.subAdminScreens)) {
         throw new ForbiddenException('This feature is not available for sub-admins.');
       }
       req.user = { id: asMaster ? u.parentUserId : u.id, email: u.email, role: 'MASTER', sessionId: payload.sid, actorId: u.id };

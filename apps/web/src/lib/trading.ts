@@ -766,6 +766,7 @@ export const SUB_ADMIN_SCREEN_OPTIONS: { key: string; label: string; hint: strin
   { key: 'strategies', label: 'Strategies', hint: 'View strategies and their followers' },
   { key: 'trades', label: 'Trades & history', hint: 'View trade history (no P&L)' },
   { key: 'trades_edit', label: 'Edit trades', hint: 'Edit or delete a trade in history' },
+  { key: 'smart_money', label: 'Smart money', hint: 'Live smart money signals page' },
 ];
 export const useSubAdmins = () => useQuery({ queryKey: ['master', 'sub-admins'], queryFn: () => api<SubAdminRow[]>('/master/sub-admins') });
 export function useSubAdminMutations() {

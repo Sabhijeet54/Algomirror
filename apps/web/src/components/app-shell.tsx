@@ -239,7 +239,7 @@ export function AppShell({ user, children }: { user: AuthUser; children: React.R
   const quota = useMasterLicenceQuota(user.role === 'MASTER' && !isSubAdmin);
   const sections = (MENUS[user.role === 'SUB_ADMIN' ? 'ADMIN' : user.role] ?? [])
     .map((sec) =>
-      isSubAdmin ? { ...sec, items: sec.items.filter((i) => SUB_ADMIN_HREFS.has(i.href)) } : sec,
+      isSubAdmin ? { ...sec, items: sec.items.filter((i) => SUB_ADMIN_HREFS.has(i.href) || (i.href === '/smart-money' && !!user.subAdminScreens?.includes('smart_money'))) } : sec,
     )
     // Website enquiries are for the full admin only.
     .map((sec) => (user.role === 'SUB_ADMIN' ? { ...sec, items: sec.items.filter((i) => i.href !== '/admin/enquiries') } : sec));
