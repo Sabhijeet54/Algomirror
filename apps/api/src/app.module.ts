@@ -18,6 +18,7 @@ import { EnquiriesModule } from './enquiries/enquiries.module';
 import { HealthModule } from './health/health.module';
 import { NotificationsModule } from './notifications/mail.service';
 import { UsersModule } from './users/users.module';
+import { TelegramModule } from './telegram/telegram.module';
 import { TradingModule } from './trading/trading.module';
 import { MarketDataModule } from './market-data/market-data.module';
 
@@ -40,6 +41,7 @@ import { MarketDataModule } from './market-data/market-data.module';
     NotificationsModule,
     AuthModule,
     UsersModule,
+    TelegramModule,
     BrokersModule,
     MarketDataModule,
     TradingModule,

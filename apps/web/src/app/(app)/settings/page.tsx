@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { api } from '@/lib/api';
 import { useChangePassword, useMe, useUpdateProfile } from '@/lib/queries';
 
 const PASSWORD_RULE = /^(?=.*[A-Za-z])(?=.*\d).{10,128}$/;
@@ -40,7 +41,22 @@ function ProfileForm({ name: initialName, mobile: initialMobile, telegram: initi
       <div className="grid gap-2">
         <Label htmlFor="tg">Telegram chat ID (alerts)</Label>
         <Input id="tg" inputMode="numeric" placeholder="e.g. 123456789" value={telegramChatId} onChange={(e) => setTelegram(e.target.value)} />
-        <p className="text-xs text-muted-foreground">Order fill/fail, disconnect and loss-limit alerts. Start a chat with the platform bot, then paste your chat id.</p>
+        <p className="text-xs text-muted-foreground">Order fill/fail, disconnect and loss-limit alerts. Tap "Connect Telegram" below, or paste your chat id.</p>
+        <div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              api<{ url: string }>('/telegram/link').then(
+                (r) => window.open(r.url, '_blank', 'noopener'),
+                (err: Error) => toast.error(err.message),
+              )
+            }
+          >
+            Connect Telegram
+          </Button>
+        </div>
       </div>
       <div>
         <Button type="submit" disabled={!dirty || update.isPending}>
