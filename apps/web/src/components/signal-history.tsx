@@ -225,8 +225,8 @@ export function SignalHistory({ scope }: { scope: 'admin' | 'master' }) {
   const mult = Number(multiplier) > 0 ? Number(multiplier) : 1;
 
   const underlyings = useMemo(() => [...new Set(rows.map((r) => underlyingOf(r.exchange, r.symbol)))].sort(), [rows]);
-  // A sub-admin sees closed trades only (no live trades) and no trade actions.
-  const scoped = sub ? rows.filter((r) => r.status === 'CLOSED') : rows;
+  // A sub-admin sees open and closed trades (read only: the trade actions stay hidden unless trades_edit is on).
+  const scoped = rows;
   const shown = underlying === 'all' ? scoped : scoped.filter((r) => underlyingOf(r.exchange, r.symbol) === underlying);
   const view: Row[] = shown.map((r) => {
     const ltp = r.status === 'OPEN' ? (ltps?.[`${r.exchange}:${r.symbol}`.toUpperCase()]?.ltp ?? r.ltp) : null;
