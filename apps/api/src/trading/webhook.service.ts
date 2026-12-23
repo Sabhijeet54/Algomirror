@@ -9,7 +9,7 @@ import { REDIS } from '../common/redis/redis.module';
 import { FNO_EXCHANGES, FnoCatalogService, type FnoExchange } from '../market-data/fno-catalog.service';
 import { MarketFeedService } from '../market-data/market-feed.service';
 import { instrumentKey, PriceCacheService } from '../market-data/price-cache.service';
-import { AutomationError, parseChartink, pctPoints, readAutomation } from './automation';
+import { AutomationError, dailyTradesKey, istNow, parseChartink, pctPoints, readAutomation, tradeWindowBlock } from './automation';
 import { MasterOrderService } from './master-order.service';
 import { SignalService } from './signal.service';
 import type { MasterOrderDto } from './trading.dto';
@@ -218,6 +218,15 @@ export class WebhookService {
 
   private async enter(strategy: Strategy, a: ParsedAlert, opts: { reentryCount?: number } = {}) {
     const side = a.action as 'BUY' | 'SELL';
+    // Strategy limits on new entries: trade time window and max trades per day (exits are never blocked).
+    const limits = readAutomation(strategy.automation).limits;
+    const now = istNow();
+    const windowBlock = tradeWindowBlock(now.hhmm, limits);
+    if (windowBlock) throw new AlertError(windowBlock);
+    const countKey = dailyTradesKey(strategy.id, now.date);
+    if (limits.maxTradesPerDay != null && Number((await this.redis.get(countKey)) ?? 0) >= limits.maxTradesPerDay) {
+      throw new AlertError(`Max ${limits.maxTradesPerDay} trades a day reached for this strategy — no new trade today`);
+    }
     // Signal → option: close the opposite option of this underlying first (BUY exits puts, SELL exits calls).
     let flipped = '';
     if (a.flipExit && a.underlying) {
@@ -250,6 +259,8 @@ export class WebhookService {
     };
     try {
       const r = await this.orders.place(strategy.masterUserId, strategy, dto, opts);
+      await this.redis.incr(countKey);
+      await this.redis.expire(countKey, 36 * 3600);
       const lots = lotSize > 1 ? ` (${quantity / lotSize} lot${quantity / lotSize === 1 ? '' : 's'})` : '';
       if (deferTpSl) void this.attachTpSlLater(strategy.id, r.tradeId, exchange, symbol, side, a);
       const later = deferTpSl ? ' — no live price yet, target / stop loss will be set from the first price' : '';

@@ -865,6 +865,7 @@ export interface AutomationSettings {
   reentry: { enabled: boolean; max: number };
   chartink: { enabled: boolean; side: 'BUY' | 'SELL'; qty: number; product: 'INTRADAY' | 'DELIVERY'; targetPct: number | null; stoplossPct: number | null; maxStocks: number };
   orb: OrbSettings;
+  limits: { maxTradesPerDay: number | null; tradeFrom: string | null; tradeTo: string | null };
 }
 /** Opening range breakout: range from 09:15 for N minutes; candle close above → buy CALL, below → buy PUT. */
 export interface OrbSettings {

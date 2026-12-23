@@ -180,6 +180,9 @@ function AlertBuilder({ strategy, name, onRemove }: { strategy: StrategyView; na
   const [lots, setLots] = useState(1);
   const [target, setTarget] = useState('');
   const [stoploss, setStoploss] = useState('');
+  const [unit, setUnit] = useState<'POINTS' | 'PCT'>('POINTS');
+  const [trail, setTrail] = useState('');
+  const [product, setProduct] = useState<'INTRADAY' | 'CARRY_FORWARD'>('INTRADAY');
   const [source, setSource] = useState<'strategy' | 'indicator'>('strategy');
   const scripts = useFnoScripts(segment, script);
   const lotSize = scripts.data?.find((s) => s.name === script.trim().toUpperCase())?.lotSize ?? null;
@@ -187,10 +190,14 @@ function AlertBuilder({ strategy, name, onRemove }: { strategy: StrategyView; na
   const message = (action: string) => {
     const t = Number(target);
     const sl = Number(stoploss);
+    const tr = Number(trail);
+    // Target / stop loss: points on the option price, or % of its entry price (the parser reads targetPct / stoplossPct).
+    const tKey = unit === 'PCT' ? 'targetPct' : 'targetPoints';
+    const slKey = unit === 'PCT' ? 'stoplossPct' : 'stoplossPoints';
     // {{close}} = the chart price when the alert fires (spot / index) → ATM strike.
     // Fixed CE / PE: a SELL signal closes that option (the parser reads onSell only from this builder).
     const onSell = optionSide === 'AUTO' ? '' : ',"onSell":"close"';
-    return `{"action":"${action}","exchange":"${segment}","underlying":"${script.trim().toUpperCase()}","option":"${optionSide}","strike":"${strike}","expiry":"${expiry}","lots":${lots},"spot":{{close}}${t > 0 ? `,"targetPoints":${t}` : ''}${sl > 0 ? `,"stoplossPoints":${sl}` : ''}${onSell}}`;
+    return `{"action":"${action}","exchange":"${segment}","underlying":"${script.trim().toUpperCase()}","option":"${optionSide}","strike":"${strike}","expiry":"${expiry}","lots":${lots},"product":"${product}","spot":{{close}}${t > 0 ? `,"${tKey}":${t}` : ''}${sl > 0 ? `,"${slKey}":${sl}` : ''}${tr > 0 ? `,"trailPoints":${tr}` : ''}${onSell}}`;
   };
   const messages = useMemo(
     () =>
@@ -201,7 +208,7 @@ function AlertBuilder({ strategy, name, onRemove }: { strategy: StrategyView; na
             { title: optionSide === 'CE' ? 'SELL alert message → closes the CALL' : optionSide === 'PE' ? 'SELL alert message → closes the PUT' : 'SELL alert message → buys a PUT', json: message('SELL') },
           ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [source, optionSide, segment, script, expiry, strike, lots, target, stoploss],
+    [source, optionSide, segment, script, expiry, strike, lots, target, stoploss, unit, trail, product],
   );
 
   return (
@@ -269,11 +276,26 @@ function AlertBuilder({ strategy, name, onRemove }: { strategy: StrategyView; na
         <BField label="Lots" hint={lotSize ? `= ${lots * lotSize} qty` : undefined}>
           <Input type="number" min={1} value={lots} onChange={(e) => setLots(Math.max(1, Math.floor(Number(e.target.value)) || 1))} />
         </BField>
-        <BField label="Target (points)" hint="On the option price; empty = none">
-          <Input type="number" min={0} step="0.05" value={target} onChange={(e) => setTarget(e.target.value)} placeholder="e.g. 30" />
+        <BField label="Product">
+          <Select value={product} onChange={(e) => setProduct(e.target.value as typeof product)}>
+            <option value="INTRADAY">MIS (intraday)</option>
+            <option value="CARRY_FORWARD">NRML (carry forward)</option>
+          </Select>
         </BField>
-        <BField label="Stop loss (points)" hint="On the option price; empty = none">
-          <Input type="number" min={0} step="0.05" value={stoploss} onChange={(e) => setStoploss(e.target.value)} placeholder="e.g. 15" />
+        <BField label={`Target (${unit === 'PCT' ? '%' : 'points'})`} hint={unit === 'PCT' ? '% of the option entry price; empty = none' : 'On the option price; empty = none'}>
+          <div className="flex gap-2">
+            <Input type="number" min={0} step="0.05" value={target} onChange={(e) => setTarget(e.target.value)} placeholder={unit === 'PCT' ? 'e.g. 20' : 'e.g. 30'} />
+            <Select className="w-24 shrink-0" value={unit} onChange={(e) => setUnit(e.target.value as typeof unit)} aria-label="Target and stop loss unit">
+              <option value="POINTS">Points</option>
+              <option value="PCT">%</option>
+            </Select>
+          </div>
+        </BField>
+        <BField label={`Stop loss (${unit === 'PCT' ? '%' : 'points'})`} hint={unit === 'PCT' ? '% of the option entry price; empty = none' : 'On the option price; empty = none'}>
+          <Input type="number" min={0} step="0.05" value={stoploss} onChange={(e) => setStoploss(e.target.value)} placeholder={unit === 'PCT' ? 'e.g. 10' : 'e.g. 15'} />
+        </BField>
+        <BField label="Trailing SL (points)" hint="Empty = off; SL moves by this much per move">
+          <Input type="number" min={0} step="0.05" value={trail} onChange={(e) => setTrail(e.target.value)} placeholder="e.g. 5" />
         </BField>
       </div>
       <BField label="Signal from">

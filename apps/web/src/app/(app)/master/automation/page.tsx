@@ -253,6 +253,33 @@ function SettingsTab({ strategyId, tab }: { strategyId: string; tab: Exclude<Tab
               />
             </Field>
           </div>
+          <Section title="Trading limits" note="Apply to every new entry of this strategy: alerts, timed entry, re-entry and ORB. Exits are never blocked.">
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field label="Max trades per day" hint="Empty = no limit">
+                <Input
+                  type="number"
+                  min={1}
+                  value={form.limits.maxTradesPerDay ?? ''}
+                  onChange={(e) => set((f) => ({ ...f, limits: { ...f.limits, maxTradesPerDay: numOrNull(e.target.value) } }))}
+                  placeholder="e.g. 3"
+                />
+              </Field>
+              <Field label="Trade after (IST)" hint="Empty = from the open">
+                <Input
+                  type="time"
+                  value={form.limits.tradeFrom ?? ''}
+                  onChange={(e) => set((f) => ({ ...f, limits: { ...f.limits, tradeFrom: e.target.value || null } }))}
+                />
+              </Field>
+              <Field label="No trade after (IST)" hint="Empty = till the close">
+                <Input
+                  type="time"
+                  value={form.limits.tradeTo ?? ''}
+                  onChange={(e) => set((f) => ({ ...f, limits: { ...f.limits, tradeTo: e.target.value || null } }))}
+                />
+              </Field>
+            </div>
+          </Section>
           {saveBar}
         </CardContent>
       </Card>
@@ -335,6 +362,12 @@ function SchedulesTab({ strategies }: { strategies: StrategyView[] }) {
     setDirty(true);
   };
   const add = () => change([...rows, newSchedule(strategies[0]!.id, rows.length + 1)]);
+  /** Copy of a schedule (legs, times, limits) placed right after it; off until switched on. */
+  const duplicate = (i: number) => {
+    const src = rows[i]!;
+    const copy: ScheduleRow = { ...structuredClone(src), id: `s${Date.now().toString(36)}`, name: `${src.name} (copy)`, enabled: false };
+    change([...rows.slice(0, i + 1), copy, ...rows.slice(i + 1)]);
+  };
   const submit = () =>
     save.mutate(rows, {
       onSuccess: () => {
@@ -381,6 +414,7 @@ function SchedulesTab({ strategies }: { strategies: StrategyView[] }) {
           strategies={strategies}
           onChange={(patch) => change(rows.map((x, n) => (n === i ? { ...x, ...patch } : x)))}
           onRemove={() => confirm(`Delete "${r.name}"?`) && change(rows.filter((_, n) => n !== i))}
+          onDuplicate={() => duplicate(i)}
         />
       ))}
       {rows.length ? (
@@ -400,11 +434,13 @@ function ScheduleEditor({
   strategies,
   onChange,
   onRemove,
+  onDuplicate,
 }: {
   s: ScheduleRow;
   strategies: StrategyView[];
   onChange: (patch: Partial<ScheduleRow>) => void;
   onRemove: () => void;
+  onDuplicate: () => void;
 }) {
   const setLeg = (i: number, patch: Partial<ScheduleLeg>) => onChange({ legs: s.legs.map((l, n) => (n === i ? { ...l, ...patch } : l)) });
   const strategy = strategies.find((x) => x.id === s.strategyId);
@@ -423,6 +459,9 @@ function ScheduleEditor({
         </div>
         <div className="flex items-center gap-1">
           <Toggle checked={s.enabled} onChange={(v) => onChange({ enabled: v })} label={s.enabled ? 'On' : 'Off'} />
+          <Button size="sm" variant="ghost" onClick={onDuplicate}>
+            <Copy /> Duplicate
+          </Button>
           <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-destructive" onClick={onRemove}>
             <Trash2 /> Delete
           </Button>

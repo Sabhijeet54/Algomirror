@@ -65,6 +65,17 @@ export interface AutomationSettings {
   };
   /** Opening range breakout (see orb.ts). */
   orb: OrbSettings;
+  /** Strategy-wide limits on new entries (alerts, timed entry, re-entry, ORB). Exits are never blocked. */
+  limits: TradeLimits;
+}
+
+export interface TradeLimits {
+  /** Most entries the strategy places per IST day; null = no limit. */
+  maxTradesPerDay: number | null;
+  /** HH:MM IST: no new entry before this time; null = from the open. */
+  tradeFrom: string | null;
+  /** HH:MM IST: no new entry at or after this time; null = till the close. */
+  tradeTo: string | null;
 }
 
 export const DEFAULT_SCHEDULE: Omit<Schedule, 'id' | 'name'> = {
@@ -98,6 +109,7 @@ export const DEFAULT_AUTOMATION: AutomationSettings = {
     maxStocks: 5,
   },
   orb: DEFAULT_ORB,
+  limits: { maxTradesPerDay: null, tradeFrom: null, tradeTo: null },
 };
 
 type Obj = Record<string, unknown>;
@@ -115,6 +127,12 @@ function posInt(v: unknown, what: string, def: number, max: number): number {
   const n = Number(v);
   if (!Number.isInteger(n) || n < 1 || n > max) throw new AutomationError(`${what} must be a whole number from 1 to ${max}`);
   return n;
+}
+function hhmmOrNull(v: unknown, what: string): string | null {
+  if (v == null || v === '') return null;
+  const s = String(v);
+  if (!TIME.test(s)) throw new AutomationError(`${what} must be HH:MM (24 hour, IST)`);
+  return s;
 }
 function oneOf<T extends string>(v: unknown, allowed: readonly T[], def: T, what: string): T {
   if (v == null || v === '') return def;
@@ -218,6 +236,10 @@ export function normalizeAutomation(input: unknown): AutomationSettings {
   const dl = obj(i.daily);
   const re = obj(i.reentry);
   const ck = obj(i.chartink);
+  const lim = obj(i.limits);
+  const tradeFrom = hhmmOrNull(lim.tradeFrom, 'Trade after time');
+  const tradeTo = hhmmOrNull(lim.tradeTo, 'No trade after time');
+  if (tradeFrom && tradeTo && tradeTo <= tradeFrom) throw new AutomationError('"No trade after" time must be later than "Trade after" time');
   return {
     schedules,
     trailPoints: posNum(i.trailPoints, 'Trailing stop loss points'),
@@ -239,7 +261,22 @@ export function normalizeAutomation(input: unknown): AutomationSettings {
       maxStocks: posInt(ck.maxStocks, 'Chartink max stocks', 5, 50),
     },
     orb: normalizeOrb(i.orb),
+    limits: {
+      maxTradesPerDay: lim.maxTradesPerDay == null || lim.maxTradesPerDay === '' ? null : posInt(lim.maxTradesPerDay, 'Max trades per day', 1, 1000),
+      tradeFrom,
+      tradeTo,
+    },
   };
+}
+
+/** Redis counter of the entries a strategy placed on an IST day (for the max trades per day limit). */
+export const dailyTradesKey = (strategyId: string, date: string) => `ctp:auto:trades:${strategyId}:${date}`;
+
+/** Why a new entry at `hhmm` (IST) is not allowed by the time window, or null when it is. */
+export function tradeWindowBlock(hhmm: string, limits: Pick<TradeLimits, 'tradeFrom' | 'tradeTo'>): string | null {
+  if (limits.tradeFrom && hhmm < limits.tradeFrom) return `Trading starts at ${limits.tradeFrom} (IST) — no entry before that`;
+  if (limits.tradeTo && hhmm >= limits.tradeTo) return `No new trades after ${limits.tradeTo} (IST)`;
+  return null;
 }
 
 /** Redis flag set when a strategy hits its daily max loss / profit: no new entries that IST day. */

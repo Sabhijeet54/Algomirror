@@ -3,6 +3,7 @@ import { BadRequestException } from '@nestjs/common';
 import {
   AutomationError,
   dailyLimitHit,
+  tradeWindowBlock,
   dayPnl,
   isDue,
   istNow,
@@ -427,5 +428,28 @@ describe('AutomationService', () => {
     await svc.tick(new Date(`${istNow().date}T03:50:10Z`));
     expect(hooks.runAlert).not.toHaveBeenCalled();
     await expect(svc.save({ id: 'st1' } as never, { reentry: { max: 9 } })).rejects.toBeInstanceOf(BadRequestException);
+  });
+});
+
+describe('strategy trade limits', () => {
+  it('stores max trades per day and the trade window, defaults to none', () => {
+    expect(readAutomation(null).limits).toEqual({ maxTradesPerDay: null, tradeFrom: null, tradeTo: null });
+    const a = normalizeAutomation({ limits: { maxTradesPerDay: 3, tradeFrom: '09:30', tradeTo: '14:00' } });
+    expect(a.limits).toEqual({ maxTradesPerDay: 3, tradeFrom: '09:30', tradeTo: '14:00' });
+  });
+
+  it('rejects a bad time or a "no trade after" that is not later than "trade after"', () => {
+    expect(() => normalizeAutomation({ limits: { tradeFrom: '9:30' } })).toThrow(AutomationError);
+    expect(() => normalizeAutomation({ limits: { tradeFrom: '14:00', tradeTo: '09:30' } })).toThrow(AutomationError);
+    expect(() => normalizeAutomation({ limits: { maxTradesPerDay: 0 } })).toThrow(AutomationError);
+  });
+
+  it('blocks entries before the start and at or after the end, allows the window', () => {
+    const l = { tradeFrom: '09:30', tradeTo: '14:00' };
+    expect(tradeWindowBlock('09:29', l)).toMatch(/starts at 09:30/);
+    expect(tradeWindowBlock('09:30', l)).toBeNull();
+    expect(tradeWindowBlock('13:59', l)).toBeNull();
+    expect(tradeWindowBlock('14:00', l)).toMatch(/No new trades after 14:00/);
+    expect(tradeWindowBlock('15:00', { tradeFrom: null, tradeTo: null })).toBeNull();
   });
 });
