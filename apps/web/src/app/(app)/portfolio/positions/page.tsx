@@ -38,14 +38,14 @@ export default function PositionsPage() {
         description="Today's positions, your holdings and today's orders. Closed positions stay listed with their P&L until the day ends."
         actions={
           <Button variant="destructive" size="sm" onClick={() => setExitOpen(true)}>
-            Exit all &amp; stop auto trading
+            Kill switch
           </Button>
         }
       />
       <Dialog open={exitOpen} onOpenChange={setExitOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Exit all positions and stop auto trading?</DialogTitle>
+            <DialogTitle>Kill switch: exit all positions and stop auto trading?</DialogTitle>
             <DialogDescription>All your strategy subscriptions are turned OFF and every open position in your trading account is closed at MARKET.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -62,7 +62,7 @@ export default function PositionsPage() {
                 })
               }
             >
-              {exitAll.isPending ? 'Exiting…' : 'Exit all'}
+              {exitAll.isPending ? 'Exiting…' : 'Kill switch'}
             </Button>
           </DialogFooter>
         </DialogContent>
