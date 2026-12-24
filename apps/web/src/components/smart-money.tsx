@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 
 // ------------------------------------------------------------------ API shapes (apps/api/src/market-data/smart-money.service.ts)
 
-type BuildUp = 'LONG_BUILDUP' | 'SHORT_BUILDUP' | 'SHORT_COVERING' | 'LONG_UNWINDING';
+export type BuildUp = 'LONG_BUILDUP' | 'SHORT_BUILDUP' | 'SHORT_COVERING' | 'LONG_UNWINDING';
 interface ZoneLite {
   dir: 1 | -1;
   lo: number;
@@ -23,7 +23,7 @@ interface SmartRead {
   ob: ZoneLite | null;
   fvg: ZoneLite | null;
 }
-interface SmartStock {
+export interface SmartStock {
   sym: string;
   ltp: number;
   pct: number;
@@ -40,7 +40,7 @@ interface SmartStock {
   swept: ('PDH' | 'PDL')[];
   read: SmartRead | null;
 }
-interface SmartIndex {
+export interface SmartIndex {
   key: string;
   name: string;
   ltp: number;
@@ -49,7 +49,7 @@ interface SmartIndex {
   path: [number, number][];
   read: SmartRead | null;
 }
-interface SmartSnapshot {
+export interface SmartSnapshot {
   time: string | null;
   session: string | null;
   live: boolean;
@@ -84,14 +84,14 @@ const SESSION = 375;
 const TILE_ROWS = 6;
 
 const sign = (x: number) => (x > 0 ? '+' : '');
-const pctText = (x: number) => `${sign(x)}${x.toFixed(2)}%`;
-const price = (x: number | null | undefined) => (x == null ? '—' : x.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+export const pctText = (x: number) => `${sign(x)}${x.toFixed(2)}%`;
+export const price = (x: number | null | undefined) => (x == null ? '—' : x.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 /** Session minute → "HH:MM" IST. */
-const hhmm = (m: number) => {
+export const hhmm = (m: number) => {
   const t = 555 + m;
   return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
 };
-const BUILD: Record<BuildUp, { short: string; label: string; up: boolean }> = {
+export const BUILD: Record<BuildUp, { short: string; label: string; up: boolean }> = {
   LONG_BUILDUP: { short: 'LB', label: 'Long build-up', up: true },
   SHORT_COVERING: { short: 'SC', label: 'Short covering', up: true },
   SHORT_BUILDUP: { short: 'SB', label: 'Short build-up', up: false },
@@ -105,7 +105,7 @@ const zoneText = (z: ZoneLite, ltp: number) => {
 };
 
 /** Value of a path at a session minute (last point at or before it). */
-function valueAt(path: [number, number][], m: number): number | null {
+export function valueAt(path: [number, number][], m: number): number | null {
   let lo = 0;
   let hi = path.length - 1;
   if (hi < 0 || path[0]![0] > m) return null;
@@ -118,7 +118,7 @@ function valueAt(path: [number, number][], m: number): number | null {
 }
 
 /** Size of an element; a callback ref, so it also works for elements that mount later. */
-function useSize<T extends HTMLElement>(): [(el: T | null) => void, number, number] {
+export function useSize<T extends HTMLElement>(): [(el: T | null) => void, number, number] {
   const [el, setEl] = useState<T | null>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   useEffect(() => {
@@ -581,7 +581,7 @@ const LAYERS: { key: Layer; label: string }[] = [
   { key: 'liq', label: 'Liquidity' },
 ];
 
-function DetailDialog({ sym, stock, onClose }: { sym: string | null; stock: SmartStock | null; onClose: () => void }) {
+export function DetailDialog({ sym, stock, onClose }: { sym: string | null; stock: SmartStock | null; onClose: () => void }) {
   const { data, isLoading } = useQuery({
     queryKey: ['market', 'smart', sym],
     queryFn: () => api<SmartDetail>(`/market/smart/${encodeURIComponent(sym!)}`),
