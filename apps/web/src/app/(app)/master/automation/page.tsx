@@ -93,7 +93,10 @@ export default function AutomationPage() {
             <>
               <StrategyPicker list={list} value={sel.id} onChange={setSelected} />
               {tab === 'tv' ? (
-                <WebhookCard strategy={sel} />
+                <>
+                  <TradeWindowCard strategyId={sel.id} />
+                  <WebhookCard strategy={sel} />
+                </>
               ) : tab === 'log' ? (
                 <AlertLog strategyId={sel.id} />
               ) : (
@@ -317,6 +320,66 @@ function SettingsTab({ strategyId, tab }: { strategyId: string; tab: Exclude<Tab
           </Select>
         </Field>
         {saveBar}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Trade time window and max trades per day, shown on the TradingView tab (same setting as Daily max loss / profit tab). */
+function TradeWindowCard({ strategyId }: { strategyId: string }) {
+  const q = useStrategyAutomation(strategyId);
+  const save = useSaveAutomation(strategyId);
+  const [limits, setLimits] = useState<AutomationSettings['limits'] | null>(null);
+  const [dirty, setDirty] = useState(false);
+
+  useEffect(() => {
+    if (q.data && !dirty) setLimits(q.data.settings.limits);
+  }, [q.data, dirty]);
+
+  if (q.error instanceof ApiError && q.error.status === 403) return null;
+  if (!limits || !q.data) return null;
+
+  const set = (patch: Partial<AutomationSettings['limits']>) => {
+    setLimits((l) => (l ? { ...l, ...patch } : l));
+    setDirty(true);
+  };
+  const submit = () => {
+    const { schedules: _schedules, ...rest } = q.data!.settings;
+    save.mutate({ ...rest, limits: limits! }, {
+      onSuccess: () => {
+        setDirty(false);
+        toast.success('Trade time window saved');
+      },
+      onError: (e) => toast.error((e as Error).message),
+    });
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Trade time window</CardTitle>
+        <CardDescription>
+          New entries of this strategy (alerts, timed entry, re-entry, ORB) are allowed only inside this time, IST. Exits are never blocked.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Field label="Trade after (IST)" hint="Empty = from the open">
+            <Input type="time" value={limits.tradeFrom ?? ''} onChange={(e) => set({ tradeFrom: e.target.value || null })} />
+          </Field>
+          <Field label="No trade after (IST)" hint="Empty = till the close">
+            <Input type="time" value={limits.tradeTo ?? ''} onChange={(e) => set({ tradeTo: e.target.value || null })} />
+          </Field>
+          <Field label="Max trades per day" hint="Empty = no limit">
+            <Input type="number" min={1} value={limits.maxTradesPerDay ?? ''} onChange={(e) => set({ maxTradesPerDay: numOrNull(e.target.value) })} />
+          </Field>
+        </div>
+        <div className="flex items-center gap-3">
+          <Button onClick={submit} disabled={save.isPending || !dirty}>
+            <Save /> Save
+          </Button>
+          {dirty ? <span className="text-xs text-muted-foreground">Unsaved changes</span> : null}
+        </div>
       </CardContent>
     </Card>
   );
