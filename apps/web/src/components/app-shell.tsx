@@ -45,7 +45,7 @@ import { ImpersonationBanner } from '@/components/impersonate';
 import { Button } from '@/components/ui/button';
 import { humanize } from '@/lib/format';
 import { useLogout, useMyBrokerAccounts } from '@/lib/queries';
-import { useFeedStatus, useMasterClients, useMasterLicenceQuota } from '@/lib/trading';
+import { useFeedStatus, useMasterLicenceQuota } from '@/lib/trading';
 import { api } from '@/lib/api';
 import { toast } from 'sonner';
 import { useBrandName } from '@/lib/brand-context';
@@ -238,7 +238,7 @@ export function AppShell({ user, children }: { user: AuthUser; children: React.R
 
   const isSubAdmin = !!(user as AuthUser & { isSubAdmin?: boolean }).isSubAdmin;
   const [profileOpen, setProfileOpen] = useState(false);
-  const [switchOpen, setSwitchOpen] = useState(false);
+  const [switching, setSwitching] = useState(false);
   const isMaster = user.role === 'MASTER' && !isSubAdmin;
   const quota = useMasterLicenceQuota(user.role === 'MASTER' && !isSubAdmin);
   const sections = (MENUS[user.role === 'SUB_ADMIN' ? 'ADMIN' : user.role] ?? [])
@@ -392,10 +392,23 @@ export function AppShell({ user, children }: { user: AuthUser; children: React.R
                     <div className="mt-3 grid gap-1 border-t pt-2">
                       {isMaster ? (
                         <>
-                          <button type="button" className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-muted" onClick={() => setSwitchOpen((o) => !o)}>
-                            Switch to user profile
+                          <button
+                            type="button"
+                            className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-muted"
+                            disabled={switching}
+                            onClick={async () => {
+                              setSwitching(true);
+                              try {
+                                await api('/auth/impersonate-demo', { method: 'POST' });
+                                window.location.assign('/dashboard');
+                              } catch (e) {
+                                toast.error((e as Error).message);
+                                setSwitching(false);
+                              }
+                            }}
+                          >
+                            {switching ? 'Switching…' : 'Switch to user profile'}
                           </button>
-                          {switchOpen ? <SwitchProfileList /> : null}
                         </>
                       ) : null}
                       <Link href="/settings" className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-muted" onClick={() => setProfileOpen(false)}>
@@ -451,34 +464,3 @@ function ThemeToggle() {
   );
 }
 
-/** Master: pick a client and open the software as that client (full access, same as Open client panel). */
-function SwitchProfileList() {
-  const q = useMasterClients();
-  const [busy, setBusy] = useState<string | null>(null);
-  if (q.isLoading) return <p className="px-2 py-1 text-xs text-muted-foreground">Loading users…</p>;
-  if (!q.data?.length) return <p className="px-2 py-1 text-xs text-muted-foreground">No users yet.</p>;
-  return (
-    <div className="max-h-56 overflow-y-auto rounded-lg border">
-      {q.data.map((c) => (
-        <button
-          key={c.userId}
-          type="button"
-          disabled={busy !== null}
-          className="block w-full truncate px-2 py-1.5 text-left text-sm hover:bg-muted disabled:opacity-60"
-          onClick={async () => {
-            setBusy(c.userId);
-            try {
-              await api(`/auth/impersonate/${c.userId}`, { method: 'POST' });
-              window.location.assign('/dashboard');
-            } catch (e) {
-              toast.error((e as Error).message);
-              setBusy(null);
-            }
-          }}
-        >
-          {busy === c.userId ? 'Opening…' : c.name}
-        </button>
-      ))}
-    </div>
-  );
-}

@@ -87,6 +87,16 @@ export class AuthController {
     return { user: toAuthUser(client), accessTokenExpiresAt: tokens.accessTokenExpiresAt };
   }
 
+  /** Master switches into its own demo client profile (the client view, for demos). */
+  @Roles('MASTER')
+  @HttpCode(HttpStatus.OK)
+  @Post('impersonate-demo')
+  async impersonateDemo(@CurrentUser() user: RequestUser, @Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<AuthResponse> {
+    const { user: demo, tokens } = await this.auth.impersonateDemo(user.actorId ?? user.id, clientInfo(req));
+    setAuthCookies(res, this.config, tokens);
+    return { user: toAuthUser(demo), accessTokenExpiresAt: tokens.accessTokenExpiresAt };
+  }
+
   /** Back from a client's panel to the master's own session. */
   @HttpCode(HttpStatus.OK)
   @Post('impersonate-exit')

@@ -227,6 +227,31 @@ export class AuthService implements OnApplicationBootstrap {
   }
 
   /** Master (or master's sub-admin) → client session. The client must belong to that master. */
+  /**
+   * Master's own demo profile: a client account created once for this master (never listed among the clients,
+   * no broker, no licence). The master switches into it to show the client side of the software.
+   */
+  async impersonateDemo(actorId: string, client: ClientInfo) {
+    const actor = await this.prisma.user.findUnique({ where: { id: actorId } });
+    if (!actor || actor.status !== 'ACTIVE' || actor.role !== 'MASTER') throw new ForbiddenException('Only the master can open the demo profile');
+    const email = `demo-${actor.id}@preview.invalid`;
+    const demo =
+      (await this.prisma.user.findUnique({ where: { email } })) ??
+      (await this.prisma.user.create({
+        data: {
+          name: 'Demo client',
+          email,
+          role: 'FOLLOWER',
+          parentUserId: actor.id,
+          demo: true,
+          brand: actor.brand,
+          passwordHash: await hashPassword(generateToken(32)),
+          emailVerifiedAt: new Date(),
+        },
+      }));
+    return this.impersonate(actorId, demo.id, client);
+  }
+
   async impersonate(actorId: string, clientId: string, client: ClientInfo) {
     const actor = await this.prisma.user.findUnique({ where: { id: actorId } });
     if (!actor || actor.status !== 'ACTIVE') throw new UnauthorizedException('Not authenticated');
